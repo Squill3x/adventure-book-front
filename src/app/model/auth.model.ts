@@ -8,7 +8,7 @@ export interface TokenRequest {
 /** Shape used by ModelFormGroup */
 export type LoginFormGroup = TokenRequest;
 
-/** POST /api/v1/token */
+/** POST /api/v1/auth/token */
 export interface TokenResponse {
   access_token: string;
   token_type: string;

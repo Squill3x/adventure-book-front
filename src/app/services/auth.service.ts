@@ -13,7 +13,8 @@ import {
   Subject,
   tap,
 } from 'rxjs';
-import { SessionStorageService } from '../services/session-storage.service'; // adjust path
+
+import { SessionStorageService } from '../services/session-storage.service';
 import {
   AuthEvent,
   AuthSession,
@@ -24,9 +25,12 @@ import {
 } from '../model/auth.model';
 
 const SESSION_KEY = 'advbk.auth.session';
-const TOKEN_URL = '/api/v1/token';
+const TOKEN_URL = '/api/v1/auth/token';
 
 const reduce = (state: AuthState, event: AuthEvent): AuthState => {
+  if (event === null) {
+    return state;
+  }
   switch (event.type) {
     case 'login-start':
       return { ...state, status: 'loading', error: null };
@@ -89,7 +93,7 @@ export class AuthService {
       this._http
         .post<TokenResponse>(TOKEN_URL, new HttpParams({ fromObject: { ...credentials } }))
         .pipe(
-          map(toSession),
+          map((response: TokenResponse): AuthSession => toSession(response)),
           tap((session: AuthSession): void => this._storage.set(SESSION_KEY, session)),
           map((session: AuthSession): AuthEvent => ({ type: 'login-success', session })),
           catchError((error: unknown): Observable<AuthEvent> =>

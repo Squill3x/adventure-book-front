@@ -1,16 +1,19 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+
+import { providePrimeNG } from 'primeng/config';
 
 import { routes } from './app.routes';
-import { providePrimeNG } from 'primeng/config';
+import { authInterceptor } from './intercept/auth.interceptor';
+import { noAuthInterceptor } from './intercept/no-auth.interceptor';
 import { AdventureTheme } from './theme/preset';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(),
+    provideHttpClient(withInterceptors([authInterceptor, noAuthInterceptor])),
     providePrimeNG({
       theme: {
         preset: AdventureTheme,

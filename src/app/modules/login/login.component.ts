@@ -27,8 +27,13 @@ export class LoginComponent {
   private readonly _redirect$: Observable<string> = toObservable(this.auth.state).pipe(
     filter((state: AuthState): boolean => state.session !== null),
     withLatestFrom(this._route.queryParamMap),
-    map(([, params]: [AuthState, ParamMap]): string => params.get('returnUrl') ?? '/'),
-    tap((url: string): void => void this._router.navigateByUrl(url)),
+    map(([state, params]: [AuthState, ParamMap]): string => {
+      console.log('Redirecting with state:', state, 'and params:', params);
+      return params.get('returnUrl') ?? '/home';
+    }),
+    tap((url: string): void => {
+      this._router.navigateByUrl(url);
+    }),
     takeUntilDestroyed(),
   );
 
