@@ -1,3 +1,28 @@
 /* You can add global styles to this file, and also import other style files */
 
 @import 'tailwindcss';
+@import 'tailwindcss-primeui';
+@import 'primeicons/primeicons.css';
+
+@theme static {
+  --color-parchment: #f5f3f0;
+  --color-paper: #fcfbf9;
+  --color-sand: #f1e8dd;
+  --color-line: #e8dfd3;
+  --color-ink: #3b2a20;
+  --color-ink-muted: #7a6a5f;
+  --color-hero: #6b5348;
+  --color-gold-300: #f2cb6b;
+  --color-gold-400: #eebf4d;
+  --color-gold-500: #e0a53a;
+  --color-gold-600: #c8892a;
+  --color-gold-700: #a96f20;
+  --font-serif: Georgia, 'Times New Roman', 'Noto Serif', serif;
+}
+
+body {
+  margin: 0;
+  background: var(--color-parchment);
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+}
