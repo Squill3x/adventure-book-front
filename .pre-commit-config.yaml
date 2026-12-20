@@ -1,0 +1,62 @@
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: \.md$
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+        # tsconfig*.json and .vscode/*.json are JSONC (they contain comments)
+        exclude: ^tsconfig.*\.json$|^\.vscode/
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1000]
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: detect-private-key
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.20.5
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
+
+  # These run the project's own tools (npx --no-install), so they use the exact Prettier,
+  # ESLint and Tailwind plugin versions pinned in package.json. Run `npm ci` first.
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier
+        entry: npx --no-install prettier --write --ignore-unknown
+        language: system
+        files: \.(ts|html|css|scss|json|md)$
+        exclude: ^package-lock\.json$
+
+      - id: eslint
+        name: eslint
+        entry: npx --no-install eslint --max-warnings=0
+        language: system
+        files: ^src/.*\.(ts|html)$
+
+      # Slower checks run on push
+      - id: ng-build
+        name: ng build (strict templates)
+        entry: npm run build
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+
+      - id: unit-tests
+        name: unit tests
+        entry: npm test -- --watch=false
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
