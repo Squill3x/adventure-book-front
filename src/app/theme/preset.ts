@@ -1,6 +1,9 @@
 import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
 
+// const goldGradient =
+//   'linear-gradient(90deg, var(--color-gold-600), var(--color-gold-400)) border-box';
+
 export const AdventureTheme = definePreset(Aura, {
   semantic: {
     primary: {
@@ -44,6 +47,73 @@ export const AdventureTheme = definePreset(Aura, {
           shadow: 'none',
         },
       },
+    },
+    card: {
+      root: {
+        background: 'var(--color-paper)',
+        color: 'var(--color-ink)',
+        borderRadius: '1.25rem',
+        shadow: '0 6px 24px rgb(59 42 32 / 0.12)',
+      },
+      body: { padding: '1.5rem' },
+    },
+    skeleton: {
+      root: {
+        background: 'var(--color-line)',
+        animationBackground: 'rgba(255, 255, 255, 0.45)',
+      },
+    },
+    togglebutton: {
+      // Pill "filter chips": sand when off, dark ink when on.
+      root: {
+        borderRadius: '999px',
+        fontSize: '0.85rem',
+        fontWeight: '400',
+        background: 'var(--color-sand)',
+        hoverBackground: 'var(--color-sand)',
+        checkedBackground: 'var(--color-ink)',
+        borderColor: 'transparent',
+        checkedBorderColor: 'transparent',
+        color: 'var(--color-ink)',
+        hoverColor: 'var(--color-ink)',
+        checkedColor: '#ffffff',
+      },
+      content: {
+        borderRadius: '999px',
+        checkedBackground: 'transparent',
+        checkedShadow: 'none',
+      },
+    },
+    tag: {
+      secondary: {
+        background: 'var(--color-sand)',
+        color: 'var(--color-ink)',
+      },
+    },
+    button: {
+      link: {
+        color: 'var(--color-gold-700)',
+        hoverColor: 'var(--color-gold-600)',
+        activeColor: 'var(--color-gold-600)',
+      },
+      // root: {
+      //   borderRadius: '0.75rem',
+      //   label: { fontWeight: '700' },
+      //   primary: {
+      //     // Gradient values work because PrimeNG uses these tokens as `background`.
+      //     background: goldGradient,
+      //     hoverBackground: goldGradient,
+      //     activeBackground: goldGradient,
+      //     borderColor: 'transparent',
+      //     hoverBorderColor: 'transparent',
+      //     activeBorderColor: 'transparent',
+      //     // Dark ink text: white on gold fails contrast.
+      //     color: 'var(--color-ink)',
+      //     hoverColor: 'var(--color-ink)',
+      //     activeColor: 'var(--color-ink)',
+      //     focusRing: { color: 'var(--color-gold-500)', shadow: 'none' },
+      //   },
+      // },
     },
   },
 });
