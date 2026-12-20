@@ -20,9 +20,41 @@
   --font-serif: Georgia, 'Times New Roman', 'Noto Serif', serif;
 }
 
+html {
+  background: var(--color-parchment);
+  /* scrollbar-gutter: stable; */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-gold-600) var(--color-parchment);
+}
+
 body {
   margin: 0;
   background: var(--color-parchment);
   color: var(--color-ink);
   font-family: var(--font-serif);
+}
+
+html::-webkit-scrollbar {
+  width: 6px;
+}
+html::-webkit-scrollbar-track {
+  background: var(--color-parchment);
+}
+html::-webkit-scrollbar-thumb {
+  background: var(--color-gold-600);
+  border-radius: 9999px;
+}
+html::-webkit-scrollbar-thumb:hover {
+  background: var(--color-gold-700);
+}
+
+@supports selector(::-webkit-scrollbar-button) {
+  html {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  html::-webkit-scrollbar-button {
+    display: none;
+  }
 }
