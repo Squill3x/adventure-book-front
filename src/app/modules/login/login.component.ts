@@ -1,0 +1,41 @@
+import { ChangeDetectionStrategy, Component, inject, Signal } from '@angular/core';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, Observable, tap, withLatestFrom } from 'rxjs';
+
+import { CardModule } from 'primeng/card';
+
+import { AuthService } from '../../services/auth.service';
+import { AuthState } from '../../model/auth.model';
+import { LoginFormComponent } from '../components/login-form/login-form.component';
+
+@Component({
+  standalone: true,
+  imports: [CardModule, LoginFormComponent],
+  selector: 'advbk-login',
+  templateUrl: './login.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class LoginComponent {
+  public readonly auth: AuthService = inject(AuthService);
+  private readonly _router: Router = inject(Router);
+  private readonly _route: ActivatedRoute = inject(ActivatedRoute);
+
+  // Actions
+
+  // Sources
+  private readonly _redirect$: Observable<string> = toObservable(this.auth.state).pipe(
+    filter((state: AuthState): boolean => state.session !== null),
+    withLatestFrom(this._route.queryParamMap),
+    map(([, params]: [AuthState, ParamMap]): string => params.get('returnUrl') ?? '/'),
+    tap((url: string): void => void this._router.navigateByUrl(url)),
+    takeUntilDestroyed(),
+  );
+
+  // Selectors
+  private readonly _onRedirect: Signal<string | null> = toSignal(this._redirect$, {
+    initialValue: null,
+  });
+
+  // State
+}

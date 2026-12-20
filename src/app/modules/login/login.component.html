@@ -1,0 +1,21 @@
+<main class="relative min-h-screen font-sans">
+  <div class="absolute inset-x-0 top-0 h-[42vh] bg-hero" aria-hidden="true"></div>
+
+  <div class="relative flex min-h-screen items-center justify-center p-4">
+    <section
+      class="w-full max-w-md rounded-3xl bg-paper p-8 shadow-[0_24px_48px_-12px_rgb(59_42_32/0.3)]"
+      aria-labelledby="login-title"
+    >
+      <header class="mb-3 text-center">
+        <h1 id="login-title" class="flex items-center justify-center gap-2 text-3xl font-bold">
+          <span aria-hidden="true">✨</span>
+          <span class="text-gold-600">Adventure Awaits</span>
+          <span aria-hidden="true">✨</span>
+        </h1>
+        <p class="mt-2 text-base text-ink-muted">Sign in to open your Adventure Book</p>
+      </header>
+
+      <advbk-login-form [state]="auth.state()" (onSubmit)="auth.login$.next($event)" />
+    </section>
+  </div>
+</main>

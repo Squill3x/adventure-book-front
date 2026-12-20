@@ -1,0 +1,106 @@
+@let loading = state().status === 'loading';
+
+<span role="status" class="sr-only">
+  @if (loading) {
+    Signing you in…
+  }
+</span>
+
+<form
+  [formGroup]="form"
+  (ngSubmit)="!loading && submit$.next()"
+  [attr.aria-busy]="loading"
+  novalidate
+>
+  <div role="alert" class="mb-2 min-h-7">
+    @if (state().error; as message) {
+      <p-message severity="error" size="small">
+        {{ message }}
+      </p-message>
+    }
+  </div>
+
+  <fieldset [disabled]="loading" class="m-0 min-w-0 border-0 p-0">
+    <div class="mb-1 flex flex-col gap-2">
+      <label for="username" class="text-base font-semibold text-ink">Username</label>
+
+      <input
+        pInputText
+        id="username"
+        class="w-full text-sm!"
+        formControlName="username"
+        autocomplete="username"
+        placeholder="Your explorer name"
+        [attr.aria-invalid]="form.controls.username.touched && form.controls.username.invalid"
+        [attr.aria-describedby]="
+          form.controls.username.touched && form.controls.username.invalid ? 'username-error' : null
+        "
+      />
+
+      <small id="username-error" class="block min-h-4 text-xs text-red-600">
+        @if (form.controls.username.touched && form.controls.username.invalid) {
+          Username is required.
+        }
+      </small>
+    </div>
+
+    <div class="mb-1 flex flex-col gap-2">
+      <label for="password" class="text-base font-semibold text-ink">Password</label>
+
+      <p-iconfield class="w-full">
+        <input
+          pInputPassword
+          id="password"
+          class="w-full pe-10! text-sm!"
+          formControlName="password"
+          autocomplete="current-password"
+          placeholder="Your secret passphrase"
+          [(mask)]="hidePassword"
+          [fluid]="true"
+          [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+          [attr.aria-describedby]="
+            form.controls.password.touched && form.controls.password.invalid
+              ? 'password-error'
+              : null
+          "
+        />
+
+        <p-inputicon>
+          <button
+            type="button"
+            class="inline-flex cursor-pointer items-center justify-center text-sm text-ink-muted/70 hover:text-ink-muted"
+            [attr.aria-label]="hidePassword() ? 'Show password' : 'Hide password'"
+            [attr.aria-pressed]="!hidePassword()"
+            (click)="hidePassword.set(!hidePassword())"
+          >
+            <i
+              class="pi"
+              [class.pi-eye]="hidePassword()"
+              [class.pi-eye-slash]="!hidePassword()"
+            ></i>
+          </button>
+        </p-inputicon>
+      </p-iconfield>
+
+      <small id="password-error" class="block min-h-4 text-xs text-red-600">
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          Password is required.
+        }
+      </small>
+    </div>
+  </fieldset>
+
+  <button
+    pButton
+    type="submit"
+    class="inline-flex h-12! w-full cursor-pointer items-center justify-center gap-2 rounded-xl! border-0! bg-[color-mix(in_srgb,var(--color-gold-500)_55%,var(--color-gold-600))]! text-sm font-semibold text-white! enabled:hover:bg-gold-600! disabled:cursor-progress disabled:opacity-75"
+    [disabled]="loading"
+  >
+    @if (loading) {
+      <i class="pi pi-spinner pi-spin"></i>
+    } @else {
+      <i class="pi pi-sign-in"></i>
+    }
+    Sign in
+  </button>
+</form>
