@@ -1,0 +1,152 @@
+<header class="bg-hero px-4 pt-10 pb-8 text-center text-white">
+  <h1
+    class="bg-linear-to-r from-gold-600 to-gold-300 bg-clip-text text-[clamp(2rem,6vw,3.5rem)] font-bold text-transparent"
+  >
+    <span aria-hidden="true">✨</span> Adventure Awaits <span aria-hidden="true">✨</span>
+  </h1>
+  <p class="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-white/90">
+    Embark on epic quests where every choice shapes your destiny. Explore mystical realms, solve
+    ancient mysteries, and become the hero of your own story.
+  </p>
+  <!-- Always rendered (just hidden) so showing it doesn't change the header height. -->
+  <p class="mt-4 min-h-6 text-gold-300" [class.invisible]="booksLoading() || booksError() !== null">
+    <i class="pi pi-book" aria-hidden="true"></i> {{ bookCount() }} Epic Adventures Available
+  </p>
+</header>
+
+<section class="mx-auto flex max-w-6xl flex-col items-center px-4 pt-8 pb-10">
+  <h2 class="text-center text-3xl font-bold">
+    <span aria-hidden="true">📚</span> The Adventure Library
+  </h2>
+  <p class="mt-2 mb-5 max-w-xl text-center leading-relaxed text-ink-muted">
+    Choose your next adventure from our collection of interactive tales. Each book offers unique
+    paths and multiple endings based on your choices.
+  </p>
+
+  <p-iconfield class="block w-full max-w-md">
+    <p-inputicon class="pi pi-search" />
+    <input
+      #search
+      pInputText
+      type="search"
+      class="w-full"
+      placeholder="Search adventures..."
+      aria-label="Search adventures"
+      [value]="filters().query"
+      (input)="search$.next(search.value)"
+    />
+  </p-iconfield>
+
+  <div
+    class="mt-4 mb-6 flex flex-wrap items-center justify-center gap-2"
+    role="group"
+    aria-label="Filters"
+  >
+    <span class="mr-1 text-ink-muted">
+      <i class="pi pi-filter" aria-hidden="true"> </i> Filters:
+    </span>
+
+    @let tags = tagsState();
+    @if (tags.status === 'loading') {
+      <span role="status" class="sr-only"> Loading tags... </span>
+
+      @for (s of [].constructor(9); track s) {
+        <p-skeleton width="5rem" height="2.15rem" borderRadius="999px" aria-hidden="true" />
+      }
+    } @else if (tags.status === 'error') {
+      <span role="alert" class="text-sm text-red-600"> Could not load tags. </span>
+    } @else {
+      @for (t of tags.tags; track t) {
+        <p-togglebutton
+          [onLabel]="t"
+          [offLabel]="t"
+          [ngModel]="filters().tags.includes(t)"
+          (onChange)="tagToggle$.next({ value: t, checked: $event.checked })"
+        />
+      }
+    }
+
+    @for (d of difficulties; track d.value) {
+      <p-togglebutton
+        [onLabel]="d.label"
+        [offLabel]="d.label"
+        [ngModel]="filters().difficulties.includes(d.value)"
+        (onChange)="difficultyToggle$.next({ value: d.value, checked: $event.checked })"
+      />
+    }
+
+    <!-- Always rendered (just hidden) so showing it doesn't re-centre the chips. -->
+    <button
+      pButton
+      type="button"
+      link
+      size="small"
+      [class.invisible]="!hasFilters()"
+      (click)="clearFilters$.next()"
+    >
+      Clear
+    </button>
+  </div>
+
+  <!-- The first row always reserves one card height (20rem): skeletons, the empty/error message and
+       real cards all fill it, so the page height (and the scrollbar) does not change between states. -->
+  <div
+    class="grid min-h-80 w-full auto-rows-[minmax(20rem,auto)] grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] content-start gap-6"
+  >
+    @if (booksLoading()) {
+      @for (s of skeletons; track s) {
+        <p-skeleton height="20rem" borderRadius="1.25rem" />
+      }
+    } @else if (booksError(); as message) {
+      <p-message class="col-span-full" severity="error" role="alert">
+        {{ message }}
+      </p-message>
+    } @else {
+      @for (card of cards(); track card.book.id) {
+        <p-card class="block">
+          <h3 class="text-xl font-bold">{{ card.book.title }}</h3>
+          <p class="mt-0.5 mb-3 text-sm text-ink-muted">by {{ card.book.author }}</p>
+
+          @if (card.book.description) {
+            <p class="mb-4 text-[0.95rem] leading-normal">
+              {{ card.book.description }}
+            </p>
+          }
+
+          <div class="mb-3 flex flex-wrap items-center gap-3 text-sm text-ink-muted">
+            <p-tag [value]="card.difficultyLabel" [severity]="card.severity" />
+            <span
+              ><i class="pi pi-bookmark" aria-hidden="true"></i> {{ card.chapters }} chapters</span
+            >
+            <span><i class="pi pi-flag" aria-hidden="true"></i> {{ card.endings }} endings</span>
+          </div>
+
+          @if (card.book.tags?.length) {
+            <ul class="mb-5 flex list-none flex-wrap gap-1.5 p-0" aria-label="Tags">
+              @for (t of card.book.tags; track t) {
+                <li>
+                  <p-tag severity="secondary" rounded [value]="t" />
+                </li>
+              }
+            </ul>
+          }
+
+          <a
+            pButton
+            class="w-full"
+            fluid
+            [routerLink]="['/play', card.book.id]"
+            [attr.aria-label]="'Begin quest: ' + card.book.title"
+          >
+            <i class="pi pi-star" aria-hidden="true"> </i>
+            <span>Begin Quest</span>
+          </a>
+        </p-card>
+      } @empty {
+        <p class="col-span-full text-center text-ink-muted" role="status">
+          No adventures match your search.
+        </p>
+      }
+    }
+  </div>
+</section>
