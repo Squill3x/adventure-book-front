@@ -2,7 +2,7 @@
 @let section = play.progress?.section ?? play.book?.begin;
 @let health = healthBar();
 
-<main class="min-h-screen bg-parchment px-4 py-6 font-sans text-ink">
+<section class="min-h-screen bg-parchment px-4 py-6 font-sans text-ink">
   <div class="mx-auto max-w-3xl">
     <header class="mb-6 grid min-h-10 grid-cols-2 items-center gap-4 sm:grid-cols-[1fr_auto_1fr]">
       <a
@@ -12,6 +12,7 @@
         <i class="pi pi-arrow-left" aria-hidden="true"></i>
         Back to Library
       </a>
+
       @if (play.book; as book) {
         <span
           class="col-span-2 row-start-2 justify-self-center rounded-full bg-sand px-4 py-2 text-center text-sm font-semibold text-ink sm:col-span-1 sm:col-start-2 sm:row-start-1"
@@ -19,6 +20,7 @@
           <i class="pi pi-book mr-1" aria-hidden="true"></i>
           {{ book.title }}
         </span>
+
         <div class="col-start-2 row-start-1 w-36 justify-self-end sm:col-start-3 sm:w-40">
           @if (health) {
             <div class="mb-1 flex justify-between gap-2 text-xs font-semibold">
@@ -27,6 +29,7 @@
                 {{ health.current }} / {{ health.max }} ({{ health.percent.toFixed(0) }}%)
               </span>
             </div>
+
             <div
               class="h-2.5 overflow-hidden rounded-full bg-line"
               role="progressbar"
@@ -43,7 +46,7 @@
             </div>
           } @else if (play.health.status === 'error') {
             <div class="text-right text-xs" role="alert">
-              <span>Could not load health.</span>
+              <span> Could not load health. </span>
               <button
                 type="button"
                 class="ml-1 cursor-pointer font-semibold text-gold-700 underline"
@@ -53,9 +56,9 @@
               </button>
             </div>
           } @else {
-            <span class="block text-right text-xs text-ink-muted" role="status"
-              >Loading health...</span
-            >
+            <span class="block text-right text-xs text-ink-muted" role="status">
+              Loading health...
+            </span>
           }
         </div>
       }
@@ -153,4 +156,4 @@
       </div>
     }
   </div>
-</main>
+</section>

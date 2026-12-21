@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Signal, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { IconFieldModule } from 'primeng/iconfield';
@@ -17,9 +17,11 @@ import {
   catchError,
   connect,
   debounceTime,
+  defer,
   distinctUntilChanged,
   exhaustMap,
   filter,
+  from,
   map,
   merge,
   of,
@@ -74,7 +76,8 @@ type TagsState =
   { status: 'loading' } | { status: 'success'; tags: string[] } | { status: 'error' };
 
 type RestartState =
-  { status: 'idle' } | { status: 'loading' | 'success' | 'error'; bookId: string };
+  | { status: 'idle' }
+  | { status: 'loading' | 'success' | 'error' | 'navigation-error'; bookId: string };
 
 function toggleIn<T>(list: readonly T[], value: T, checked: boolean): T[] {
   return checked
@@ -90,7 +93,7 @@ const DIFFICULTY_OPTIONS: readonly DifficultyOption[] = [
   { value: 'HARD', label: 'Hard', severity: 'danger' },
 ];
 
-const SEARCH_DEBOUNCE_MS = 300;
+const SEARCH_DEBOUNCE_MS = 0;
 const LOAD_ERROR = 'Could not load the adventures. Please try again.';
 
 const sameList = (a: readonly string[], b: readonly string[]): boolean =>
@@ -127,6 +130,7 @@ const isSameQuery = (a: BookQuery, b: BookQuery): boolean =>
 })
 export class HomeComponent {
   private readonly _bookService: BookService = inject(BookService);
+  private readonly _router: Router = inject(Router);
 
   // Actions
   protected readonly search$: Subject<string> = new Subject<string>();
@@ -187,10 +191,17 @@ export class HomeComponent {
   private readonly _restart$: Observable<RestartState> = this.restart$.pipe(
     exhaustMap((book: Book): Observable<RestartState> =>
       this._bookService.chooseOption(book.id, book.begin.id, -1).pipe(
-        map((): RestartState => ({
-          status: 'success',
-          bookId: book.id,
-        })),
+        switchMap((): Observable<RestartState> =>
+          defer(() => from(this._router.navigate(['/play', book.id]))).pipe(
+            map((navigated: boolean): RestartState => ({
+              status: navigated ? 'success' : 'navigation-error',
+              bookId: book.id,
+            })),
+            catchError((): Observable<RestartState> =>
+              of({ status: 'navigation-error', bookId: book.id }),
+            ),
+          ),
+        ),
         catchError((): Observable<RestartState> => of({ status: 'error', bookId: book.id })),
         startWith<RestartState>({ status: 'loading', bookId: book.id }),
       ),
@@ -201,7 +212,7 @@ export class HomeComponent {
   private readonly _slice$: Observable<BooksState> = merge(
     this._query$,
     this._restart$.pipe(
-      filter((restart: RestartState): boolean => restart.status === 'success'),
+      filter((restart: RestartState): boolean => restart.status === 'navigation-error'),
       withLatestFrom(this._query$),
       map(([, query]: [RestartState, BookQuery]): BookQuery => query),
     ),

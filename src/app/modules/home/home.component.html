@@ -22,6 +22,7 @@
   <h2 class="text-center text-3xl font-bold">
     <span aria-hidden="true">📚</span> The Adventure Library
   </h2>
+
   <p class="mt-2 mb-5 max-w-xl text-center leading-relaxed text-ink-muted">
     Choose your next adventure from our collection of interactive tales. Each book offers unique
     paths and multiple endings based on your choices.
@@ -47,7 +48,8 @@
     aria-label="Filters"
   >
     <span class="mr-1 text-ink-muted">
-      <i class="pi pi-filter" aria-hidden="true"> </i> Filters:
+      <i class="pi pi-filter" aria-hidden="true"></i>
+      Filters:
     </span>
 
     @let tags = tagsState();
@@ -92,7 +94,14 @@
     </button>
   </div>
 
-  <!-- The first row always reserves one card height 20rem  -->
+  @let restart = restartState();
+  @if (restart.status === 'navigation-error') {
+    <p-message class="mb-4 w-full" severity="error" role="alert">
+      The adventure was restarted but could not be opened. Please open it from the library.
+    </p-message>
+  }
+
+  <!-- always reserve one card height 20rem  -->
   <div
     class="grid min-h-80 w-full auto-rows-[minmax(20rem,auto)] grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] content-start gap-6"
   >
@@ -105,7 +114,6 @@
         {{ message }}
       </p-message>
     } @else {
-      @let restart = restartState();
       @for (card of cards(); track card.book.id) {
         <p-card class="block">
           <h3 class="text-xl font-bold">{{ card.book.title }}</h3>
@@ -154,6 +162,7 @@
                 }}
               </span>
             </button>
+
             @if (restart.status === 'error' && restart.bookId === card.book.id) {
               <p-message class="mt-3 block" severity="error" role="alert">
                 Could not restart this adventure. Please try again.
