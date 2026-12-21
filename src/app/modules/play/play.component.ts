@@ -81,6 +81,7 @@ export class PlayComponent {
                   if (!Number.isFinite(response.health)) {
                     throw new Error('Invalid health returned for the selected choice');
                   }
+
                   progress = response;
                   return { loading: false, book, progress, error: null };
                 }),
@@ -92,6 +93,7 @@ export class PlayComponent {
             }),
             startWith<ChoiceState>({ loading: false, book, progress, error: null }),
           );
+
           const health$ = this.retryHealth$.pipe(
             startWith(undefined),
             switchMap((): Observable<HealthState> =>
@@ -113,7 +115,10 @@ export class PlayComponent {
           );
 
           return combineLatest([choices$, health$]).pipe(
-            map(([play, health]): PlayState => ({ ...play, health })),
+            map(([play, health]): PlayState => ({
+              ...play,
+              health,
+            })),
           );
         }),
         catchError((): Observable<PlayState> =>
