@@ -190,7 +190,7 @@ export class HomeComponent {
 
   private readonly _restart$: Observable<RestartState> = this.restart$.pipe(
     exhaustMap((book: BookSummary): Observable<RestartState> =>
-      this._bookService.chooseOption(book.id, '', -1).pipe(
+      this._bookService.chooseOption(book.id, 'restart', -1).pipe(
         switchMap((): Observable<RestartState> =>
           defer(() => from(this._router.navigate(['/play', book.id]))).pipe(
             map((navigated: boolean): RestartState => ({
