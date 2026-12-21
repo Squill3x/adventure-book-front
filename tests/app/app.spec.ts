@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { App } from './app.component';
+import { App } from '../../src/app/app.component';
 
 describe('App', () => {
   beforeEach(async () => {
