@@ -1,4 +1,11 @@
-export const MOCK_BOOKS: Book[] = [
+import { HttpParams } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { delay, map, Observable, of, throwError } from 'rxjs';
+import { Book, BookSection, Difficulty } from '../model/book.model';
+
+type MockBook = Omit<Book, 'begin' | 'chapters' | 'endings'> & { sections: BookSection[] };
+
+const MOCK_BOOK_DATA: MockBook[] = [
   {
     id: 'crystal-caverns',
     title: 'The Crystal Caverns',
@@ -179,8 +186,9 @@ export const MOCK_BOOKS: Book[] = [
       },
       {
         id: 666,
-        text: "An unreachable dead end. You shouldn't be here.",
+        text: 'The lake opens into a dark passage that leads nowhere.',
         type: 'NODE',
+        options: [{ description: 'Return to the underground lake', gotoId: 600 }],
       },
     ],
     description:
@@ -387,10 +395,18 @@ export const MOCK_BOOKS: Book[] = [
   },
 ];
 
-import { HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { delay, Observable, of, throwError } from 'rxjs';
-import { Book, Difficulty } from '../model/book.model';
+export const MOCK_BOOKS: Book[] = MOCK_BOOK_DATA.map(({ sections, ...book }: MockBook): Book => {
+  const begin = sections.find((section: BookSection): boolean => section.type === 'BEGIN');
+  if (!begin) {
+    throw new Error(`Book "${book.id}" has no beginning section`);
+  }
+  return {
+    ...book,
+    begin,
+    chapters: sections.length,
+    endings: sections.filter((section: BookSection): boolean => section.type === 'END').length,
+  };
+});
 
 export interface BookQuery {
   readonly query: string;
@@ -444,5 +460,36 @@ export class BookService {
   getBook(id: string): Observable<Book> {
     const book: Book | undefined = MOCK_BOOKS.find((b: Book): boolean => b.id === id);
     return book ? of(book).pipe(delay(200)) : throwError(() => new Error(`Book "${id}" not found`));
+  }
+
+  getSection(bookId: string, decisions: readonly number[]): Observable<BookSection> {
+    // this._http.get<BookSection>(`/api/v1/books/${bookId}/sections?p=${path.join(',')}`)
+    const path = [...decisions];
+    const mockBook = MOCK_BOOK_DATA.find((book: MockBook): boolean => book.id === bookId);
+    if (!mockBook) {
+      return throwError(() => new Error(`Book "${bookId}" not found`));
+    }
+
+    return this.getBook(bookId).pipe(
+      map((book: Book): BookSection => {
+        let current = book.begin;
+        for (const destination of path) {
+          if (
+            current.type === 'END' ||
+            !current.options?.some((option) => option.gotoId === destination)
+          ) {
+            throw new Error(
+              `Section ${destination} is not a valid choice from section ${current.id}`,
+            );
+          }
+          const next = mockBook.sections.find((section: BookSection) => section.id === destination);
+          if (!next) {
+            throw new Error(`Section ${destination} not found in book "${bookId}"`);
+          }
+          current = next;
+        }
+        return current;
+      }),
+    );
   }
 }

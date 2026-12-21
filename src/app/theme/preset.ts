@@ -89,6 +89,14 @@ export const AdventureTheme = definePreset(Aura, {
         background: 'var(--color-sand)',
         color: 'var(--color-ink)',
       },
+      success: {
+        background: '#dcfce7',
+        color: '#14532d',
+      },
+      danger: {
+        background: '#fee2e2',
+        color: '#7f1d1d',
+      },
     },
     button: {
       link: {

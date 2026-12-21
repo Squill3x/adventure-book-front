@@ -19,6 +19,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'play/:id',
+    loadComponent: () => import('./modules/play/play.component').then((m) => m.PlayComponent),
+    canActivate: [authGuard],
+  },
+  {
     path: '**',
     pathMatch: 'full',
     redirectTo: '/login',
