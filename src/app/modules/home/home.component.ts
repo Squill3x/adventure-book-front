@@ -93,7 +93,7 @@ const DIFFICULTY_OPTIONS: readonly DifficultyOption[] = [
   { value: 'HARD', label: 'Hard', severity: 'danger' },
 ];
 
-const SEARCH_DEBOUNCE_MS = 0;
+const SEARCH_DEBOUNCE_MS = 300;
 const LOAD_ERROR = 'Could not load the adventures. Please try again.';
 
 const sameList = (a: readonly string[], b: readonly string[]): boolean =>

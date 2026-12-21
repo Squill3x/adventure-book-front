@@ -72,6 +72,7 @@
         <h1 class="text-center text-2xl font-bold">
           {{ section.title?.trim() || play.book?.title }}
         </h1>
+
         @if (play.progress; as progress) {
           @if (progress.consequences.length) {
             <ul
@@ -106,6 +107,7 @@
         } @else {
           <div class="mt-8 border-t border-line pt-6">
             <h2 class="mb-3 text-lg font-semibold">What do you choose?</h2>
+
             <ol class="m-0 list-none space-y-3 p-0">
               @for (option of section.options; track option.id; let number = $index) {
                 <li>
@@ -120,7 +122,8 @@
                     >
                       {{ number + 1 }}
                     </span>
-                    <span class="flex flex-col items-start gap-2">
+
+                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span>{{ option.description }}</span>
                       @for (consequence of option.consequences; track consequence.id) {
                         <p-tag
