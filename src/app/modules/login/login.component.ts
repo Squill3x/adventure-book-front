@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, Signal } from '@angular/core';
-import { ActivatedRoute, ParamMap, Router } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, Observable, tap, withLatestFrom } from 'rxjs';
 
@@ -11,7 +11,7 @@ import { LoginFormComponent } from '../components/login-form/login-form.componen
 
 @Component({
   standalone: true,
-  imports: [CardModule, LoginFormComponent],
+  imports: [CardModule, LoginFormComponent, RouterLink],
   selector: 'advbk-login',
   templateUrl: './login.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

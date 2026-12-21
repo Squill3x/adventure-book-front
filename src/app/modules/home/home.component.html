@@ -1,16 +1,21 @@
 <header class="bg-hero px-4 pt-10 pb-8 text-center text-white">
-  <h1
-    class="bg-linear-to-r from-gold-600 to-gold-300 bg-clip-text text-[clamp(2rem,6vw,3.5rem)] font-bold text-transparent"
-  >
-    <span aria-hidden="true">✨</span> Adventure Awaits <span aria-hidden="true">✨</span>
+  <h1 class="text-[clamp(2rem,6vw,3.5rem)] font-bold">
+    <span aria-hidden="true">✨</span>
+    <span class="bg-linear-to-r from-gold-600 to-gold-300 bg-clip-text text-transparent">
+      Adventure Awaits
+    </span>
+    <span aria-hidden="true">✨</span>
   </h1>
+
   <p class="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-white/90">
     Embark on epic quests where every choice shapes your destiny. Explore mystical realms, solve
     ancient mysteries, and become the hero of your own story.
   </p>
+
   <!-- Always rendered (just hidden) so showing it doesn't change the header height. -->
   <p class="mt-4 min-h-6 text-gold-300" [class.invisible]="booksLoading() || booksError() !== null">
-    <i class="pi pi-book" aria-hidden="true"></i> {{ bookCount() }} Epic Adventures Available
+    <i class="pi pi-book" aria-hidden="true"> </i>
+    {{ bookCount() }} Epic Adventures Available
   </p>
 </header>
 
@@ -88,8 +93,7 @@
     </button>
   </div>
 
-  <!-- The first row always reserves one card height (20rem): skeletons, the empty/error message and
-       real cards all fill it, so the page height (and the scrollbar) does not change between states. -->
+  <!-- The first row always reserves one card height 20rem  -->
   <div
     class="grid min-h-80 w-full auto-rows-[minmax(20rem,auto)] grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] content-start gap-6"
   >

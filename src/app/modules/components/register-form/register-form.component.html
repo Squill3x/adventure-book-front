@@ -1,0 +1,140 @@
+@let loading = (loading$ | async) ?? false;
+@let error = error$ | async;
+@let accountCreated = state().phase === 'sign-in-error' || state().phase === 'success';
+
+<main class="relative min-h-screen font-sans">
+  <div class="absolute inset-x-0 top-0 h-[42vh] bg-hero" aria-hidden="true"></div>
+
+  <div class="relative flex min-h-screen items-center justify-center p-4">
+    <section
+      class="w-full max-w-md rounded-3xl bg-paper p-8 shadow-[0_24px_48px_-12px_rgb(59_42_32/0.3)]"
+      aria-labelledby="register-title"
+    >
+      <header class="mb-3 text-center">
+        <h1 id="register-title" class="flex items-center justify-center gap-2 text-3xl font-bold">
+          <span aria-hidden="true">✨</span>
+          <span class="text-gold-600">Adventure Awaits</span>
+          <span aria-hidden="true">✨</span>
+        </h1>
+        <p class="mt-2 text-base text-ink-muted">Create your Adventure Book account</p>
+      </header>
+
+      <span role="status" class="sr-only">
+        @if (loading) {
+          Creating your account and signing you in…
+        }
+      </span>
+
+      <form
+        [formGroup]="form"
+        (ngSubmit)="!loading && !accountCreated && submit$.next()"
+        [attr.aria-busy]="loading"
+        novalidate
+      >
+        <div role="alert" class="mb-2 min-h-7">
+          @if (error) {
+            <p-message severity="error" size="small">{{ error }}</p-message>
+          }
+        </div>
+
+        <fieldset [disabled]="loading || accountCreated" class="m-0 min-w-0 border-0 p-0">
+          <div class="mb-1 flex flex-col gap-2">
+            <label for="username" class="text-base font-semibold text-ink">Username</label>
+            <input
+              pInputText
+              id="username"
+              class="w-full text-sm!"
+              formControlName="username"
+              autocomplete="username"
+              placeholder="Your explorer name"
+              [attr.aria-invalid]="form.controls.username.touched && form.controls.username.invalid"
+              [attr.aria-describedby]="
+                form.controls.username.touched && form.controls.username.invalid
+                  ? 'username-error'
+                  : null
+              "
+            />
+            <small id="username-error" class="block min-h-4 text-xs text-red-600">
+              @if (form.controls.username.touched) {
+                @if (form.controls.username.hasError('required')) {
+                  <span class="block">Username is required.</span>
+                }
+                @for (message of serverErrors(form.controls.username); track $index) {
+                  <span class="block">{{ message }}</span>
+                }
+              }
+            </small>
+          </div>
+
+          <div class="mb-1 flex flex-col gap-2">
+            <label for="password" class="text-base font-semibold text-ink">Password</label>
+            <p-iconfield class="w-full">
+              <input
+                pInputPassword
+                id="password"
+                class="w-full pe-10! text-sm!"
+                formControlName="password"
+                autocomplete="new-password"
+                placeholder="Your secret passphrase"
+                [(mask)]="hidePassword"
+                [fluid]="true"
+                [attr.aria-invalid]="
+                  form.controls.password.touched && form.controls.password.invalid
+                "
+                [attr.aria-describedby]="
+                  form.controls.password.touched && form.controls.password.invalid
+                    ? 'password-error'
+                    : null
+                "
+              />
+              <p-inputicon>
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center justify-center text-sm text-ink-muted/70 hover:text-ink-muted"
+                  [attr.aria-label]="hidePassword() ? 'Show password' : 'Hide password'"
+                  [attr.aria-pressed]="!hidePassword()"
+                  (click)="hidePassword.set(!hidePassword())"
+                >
+                  <i
+                    class="pi"
+                    [class.pi-eye]="hidePassword()"
+                    [class.pi-eye-slash]="!hidePassword()"
+                  ></i>
+                </button>
+              </p-inputicon>
+            </p-iconfield>
+            <small id="password-error" class="block min-h-4 text-xs text-red-600">
+              @if (form.controls.password.touched) {
+                @if (form.controls.password.hasError('required')) {
+                  <span class="block">Password is required.</span>
+                }
+                @for (message of serverErrors(form.controls.password); track $index) {
+                  <span class="block">{{ message }}</span>
+                }
+              }
+            </small>
+          </div>
+        </fieldset>
+
+        <button
+          pButton
+          type="submit"
+          class="mt-3 inline-flex h-12! w-full cursor-pointer items-center justify-center gap-2 rounded-xl! border-0! bg-[color-mix(in_srgb,var(--color-gold-500)_55%,var(--color-gold-600))]! text-sm font-semibold text-white! enabled:hover:bg-gold-600! disabled:cursor-progress disabled:opacity-75"
+          [disabled]="loading || accountCreated"
+        >
+          @if (loading) {
+            <i class="pi pi-spinner pi-spin"></i>
+          } @else {
+            <i class="pi pi-user-plus"></i>
+          }
+          Create account
+        </button>
+      </form>
+
+      <p class="mt-4 text-center text-sm text-ink-muted">
+        Already have an account?
+        <a routerLink="/login" class="font-semibold text-gold-700 hover:underline">Sign in</a>
+      </p>
+    </section>
+  </div>
+</main>
