@@ -1,7 +1,13 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Book, BookHealthResponse, Difficulty, UserBookSectionResponse } from '../model/book.model';
+import {
+  Book,
+  BookHealthResponse,
+  BookSummary,
+  Difficulty,
+  UserBookSectionResponse,
+} from '../model/book.model';
 
 export interface BookQuery {
   readonly query: string;
@@ -26,8 +32,8 @@ export const toHttpParams = ({ query, difficulties, tags }: BookQuery): HttpPara
 export class BookService {
   private readonly _http: HttpClient = inject(HttpClient);
 
-  getBooks(query: BookQuery): Observable<Book[]> {
-    return this._http.get<Book[]>('/api/v1/books', { params: toHttpParams(query) });
+  getBooks(query: BookQuery): Observable<BookSummary[]> {
+    return this._http.get<BookSummary[]>('/api/v1/books', { params: toHttpParams(query) });
   }
 
   getTags(): Observable<string[]> {

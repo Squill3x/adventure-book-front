@@ -35,7 +35,7 @@ import {
   withLatestFrom,
 } from 'rxjs';
 import { FeatureState } from '../../model/state.model';
-import { Book, Difficulty } from '../../model/book.model';
+import { BookSummary, Difficulty } from '../../model/book.model';
 import { BookQuery, BookService } from '../../services/book.service';
 
 export type TagSeverity = 'success' | 'warn' | 'danger';
@@ -47,12 +47,12 @@ export interface BooksFilters {
 }
 
 export interface BooksState {
-  books: Book[];
+  books: BookSummary[];
   state: FeatureState;
 }
 
 export interface BookCard {
-  book: Book;
+  book: BookSummary;
   difficultyLabel: string;
   severity: TagSeverity;
   chapters: number;
@@ -141,7 +141,7 @@ export class HomeComponent {
     ToggleChange<string>
   >();
   protected readonly clearFilters$: Subject<void> = new Subject<void>();
-  protected readonly restart$: Subject<Book> = new Subject<Book>();
+  protected readonly restart$: Subject<BookSummary> = new Subject<BookSummary>();
 
   // Sources
   private readonly _filters$: Observable<BooksFilters> = merge(
@@ -189,8 +189,8 @@ export class HomeComponent {
   );
 
   private readonly _restart$: Observable<RestartState> = this.restart$.pipe(
-    exhaustMap((book: Book): Observable<RestartState> =>
-      this._bookService.chooseOption(book.id, book.begin.id, -1).pipe(
+    exhaustMap((book: BookSummary): Observable<RestartState> =>
+      this._bookService.chooseOption(book.id, '', -1).pipe(
         switchMap((): Observable<RestartState> =>
           defer(() => from(this._router.navigate(['/play', book.id]))).pipe(
             map((navigated: boolean): RestartState => ({
@@ -219,7 +219,10 @@ export class HomeComponent {
   ).pipe(
     switchMap((query: BookQuery): Observable<BooksState> =>
       this._bookService.getBooks(query).pipe(
-        map((books: Book[]): BooksState => ({ books, state: { status: 'success', error: null } })),
+        map((books: BookSummary[]): BooksState => ({
+          books,
+          state: { status: 'success', error: null },
+        })),
         catchError((): Observable<BooksState> =>
           of({ books: [], state: { status: 'error', error: LOAD_ERROR } }),
         ),
@@ -248,7 +251,7 @@ export class HomeComponent {
   });
 
   protected readonly cards: Signal<BookCard[]> = computed((): BookCard[] =>
-    this.slice().books.map((book: Book): BookCard => {
+    this.slice().books.map((book: BookSummary): BookCard => {
       const option: DifficultyOption = DIFFICULTY_OPTIONS.find(
         (o: DifficultyOption): boolean => o.value === book.difficulty,
       )!;

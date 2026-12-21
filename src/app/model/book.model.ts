@@ -36,15 +36,19 @@ export interface BookHealthResponse {
   maxHealth: number;
 }
 
-export interface Book {
+export interface BookSummary {
   id: string;
   title: string;
   author: string;
   difficulty: Difficulty;
-  begin: BookSection;
+  description?: string;
   chapters: number;
   endings: number;
+  tags?: string[];
+  sectionType: SectionType; // current section type
+}
 
-  description?: string; // Not in file
-  tags?: string[]; // Not in file
+export interface Book extends BookSummary {
+  // Removed redundant fields as they are inherited from BookSummary
+  begin: BookSection;
 }
