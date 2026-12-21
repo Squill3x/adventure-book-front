@@ -18,14 +18,19 @@ import {
   connect,
   debounceTime,
   distinctUntilChanged,
+  exhaustMap,
+  filter,
   map,
   merge,
   of,
   scan,
+  share,
+  shareReplay,
   skip,
   startWith,
   switchMap,
   take,
+  withLatestFrom,
 } from 'rxjs';
 import { FeatureState } from '../../model/state.model';
 import { Book, Difficulty } from '../../model/book.model';
@@ -67,6 +72,9 @@ type FilterReducer = (filters: BooksFilters) => BooksFilters;
 
 type TagsState =
   { status: 'loading' } | { status: 'success'; tags: string[] } | { status: 'error' };
+
+type RestartState =
+  { status: 'idle' } | { status: 'loading' | 'success' | 'error'; bookId: string };
 
 function toggleIn<T>(list: readonly T[], value: T, checked: boolean): T[] {
   return checked
@@ -129,6 +137,7 @@ export class HomeComponent {
     ToggleChange<string>
   >();
   protected readonly clearFilters$: Subject<void> = new Subject<void>();
+  protected readonly restart$: Subject<Book> = new Subject<Book>();
 
   // Sources
   private readonly _filters$: Observable<BooksFilters> = merge(
@@ -172,9 +181,31 @@ export class HomeComponent {
       merge(shared$.pipe(take(1)), shared$.pipe(skip(1), debounceTime(SEARCH_DEBOUNCE_MS))),
     ),
     distinctUntilChanged(isSameQuery),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  private readonly _slice$: Observable<BooksState> = this._query$.pipe(
+  private readonly _restart$: Observable<RestartState> = this.restart$.pipe(
+    exhaustMap((book: Book): Observable<RestartState> =>
+      this._bookService.chooseOption(book.id, book.begin.id, -1).pipe(
+        map((): RestartState => ({
+          status: 'success',
+          bookId: book.id,
+        })),
+        catchError((): Observable<RestartState> => of({ status: 'error', bookId: book.id })),
+        startWith<RestartState>({ status: 'loading', bookId: book.id }),
+      ),
+    ),
+    share(),
+  );
+
+  private readonly _slice$: Observable<BooksState> = merge(
+    this._query$,
+    this._restart$.pipe(
+      filter((restart: RestartState): boolean => restart.status === 'success'),
+      withLatestFrom(this._query$),
+      map(([, query]: [RestartState, BookQuery]): BookQuery => query),
+    ),
+  ).pipe(
     switchMap((query: BookQuery): Observable<BooksState> =>
       this._bookService.getBooks(query).pipe(
         map((books: Book[]): BooksState => ({ books, state: { status: 'success', error: null } })),
@@ -227,6 +258,9 @@ export class HomeComponent {
   });
   protected readonly tagsState: Signal<TagsState> = toSignal(this._tags$, {
     initialValue: { status: 'loading' },
+  });
+  protected readonly restartState: Signal<RestartState> = toSignal(this._restart$, {
+    initialValue: { status: 'idle' },
   });
   protected readonly difficulties: readonly DifficultyOption[] = DIFFICULTY_OPTIONS;
 }

@@ -3,23 +3,37 @@ export type SectionType = 'BEGIN' | 'NODE' | 'END';
 export type ConsequenceType = 'LOSE_HEALTH' | 'GAIN_HEALTH';
 
 export interface Consequence {
+  id: number;
   type: ConsequenceType;
   value: string;
   text: string;
 }
 
 export interface BookOption {
+  id: number;
   description: string;
-  gotoId: number;
-  consequence?: Consequence;
+  gotoId: string;
+  consequences: Consequence[];
 }
 
 export interface BookSection {
-  id: number;
-  title?: string;
+  id: string;
+  title: string | null;
   text: string;
   type: SectionType;
-  options?: BookOption[];
+  options: BookOption[];
+}
+
+export interface UserBookSectionResponse {
+  bookId: string;
+  health: number;
+  consequences: Consequence[];
+  section: BookSection;
+}
+
+export interface BookHealthResponse {
+  health: number;
+  maxHealth: number;
 }
 
 export interface Book {

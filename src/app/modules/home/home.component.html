@@ -105,6 +105,7 @@
         {{ message }}
       </p-message>
     } @else {
+      @let restart = restartState();
       @for (card of cards(); track card.book.id) {
         <p-card class="block">
           <h3 class="text-xl font-bold">{{ card.book.title }}</h3>
@@ -134,16 +135,45 @@
             </ul>
           }
 
-          <a
-            pButton
-            class="w-full"
-            fluid
-            [routerLink]="['/play', card.book.id]"
-            [attr.aria-label]="'Begin quest: ' + card.book.title"
-          >
-            <i class="pi pi-star" aria-hidden="true"> </i>
-            <span>Begin Quest</span>
-          </a>
+          @if (card.book.begin.type === 'END') {
+            <button
+              pButton
+              type="button"
+              class="w-full"
+              fluid
+              [disabled]="restart.status === 'loading'"
+              [attr.aria-label]="'Restart quest: ' + card.book.title"
+              (click)="restart$.next(card.book)"
+            >
+              <i class="pi pi-replay" aria-hidden="true"></i>
+              <span>
+                {{
+                  restart.status === 'loading' && restart.bookId === card.book.id
+                    ? 'Restarting...'
+                    : 'Restart Quest'
+                }}
+              </span>
+            </button>
+            @if (restart.status === 'error' && restart.bookId === card.book.id) {
+              <p-message class="mt-3 block" severity="error" role="alert">
+                Could not restart this adventure. Please try again.
+              </p-message>
+            }
+          } @else {
+            <a
+              pButton
+              class="w-full"
+              fluid
+              [routerLink]="['/play', card.book.id]"
+              [attr.aria-label]="
+                (card.book.begin.type === 'BEGIN' ? 'Begin quest: ' : 'Continue quest: ') +
+                card.book.title
+              "
+            >
+              <i class="pi pi-star" aria-hidden="true"> </i>
+              <span>{{ card.book.begin.type === 'BEGIN' ? 'Begin Quest' : 'Continue Quest' }}</span>
+            </a>
+          }
         </p-card>
       } @empty {
         <p class="col-span-full text-center text-ink-muted" role="status">
