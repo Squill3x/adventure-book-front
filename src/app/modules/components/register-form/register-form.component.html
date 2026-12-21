@@ -1,6 +1,9 @@
 @let loading = (loading$ | async) ?? false;
 @let error = error$ | async;
 @let accountCreated = state().phase === 'sign-in-error' || state().phase === 'success';
+@let confirmationInvalid =
+  form.controls.confirmPassword.touched &&
+  (form.controls.confirmPassword.invalid || form.hasError('passwordMismatch'));
 
 <main class="relative min-h-screen font-sans">
   <div class="absolute inset-x-0 top-0 h-[42vh] bg-hero" aria-hidden="true"></div>
@@ -110,6 +113,52 @@
                 }
                 @for (message of serverErrors(form.controls.password); track $index) {
                   <span class="block">{{ message }}</span>
+                }
+              }
+            </small>
+          </div>
+
+          <div class="mb-1 flex flex-col gap-2">
+            <label for="confirm-password" class="text-base font-semibold text-ink"
+              >Confirm password</label
+            >
+            <p-iconfield class="w-full">
+              <input
+                pInputPassword
+                id="confirm-password"
+                class="w-full pe-10! text-sm!"
+                formControlName="confirmPassword"
+                autocomplete="new-password"
+                placeholder="Repeat your secret passphrase"
+                [(mask)]="hideConfirmation"
+                [fluid]="true"
+                [attr.aria-invalid]="confirmationInvalid"
+                [attr.aria-describedby]="confirmationInvalid ? 'confirm-password-error' : null"
+              />
+              <p-inputicon>
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center justify-center text-sm text-ink-muted/70 hover:text-ink-muted"
+                  [attr.aria-label]="
+                    hideConfirmation() ? 'Show password confirmation' : 'Hide password confirmation'
+                  "
+                  [attr.aria-pressed]="!hideConfirmation()"
+                  (click)="hideConfirmation.set(!hideConfirmation())"
+                >
+                  <i
+                    class="pi"
+                    [class.pi-eye]="hideConfirmation()"
+                    [class.pi-eye-slash]="!hideConfirmation()"
+                  ></i>
+                </button>
+              </p-inputicon>
+            </p-iconfield>
+            <small id="confirm-password-error" class="block min-h-4 text-xs text-red-600">
+              @if (form.controls.confirmPassword.touched) {
+                @if (form.controls.confirmPassword.hasError('required')) {
+                  Confirm your password.
+                } @else if (form.hasError('passwordMismatch')) {
+                  Passwords do not match.
                 }
               }
             </small>

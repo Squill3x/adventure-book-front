@@ -33,13 +33,13 @@ import { BookQuery, BookService } from '../../services/book.service';
 
 export type TagSeverity = 'success' | 'warn' | 'danger';
 
-export interface BookFilters {
+export interface BooksFilters {
   query: string;
   difficulties: Difficulty[];
   tags: string[];
 }
 
-export interface BooksSlice {
+export interface BooksState {
   books: Book[];
   state: FeatureState;
 }
@@ -63,7 +63,7 @@ export interface ToggleChange<T> {
   checked: boolean;
 }
 
-type FilterReducer = (filters: BookFilters) => BookFilters;
+type FilterReducer = (filters: BooksFilters) => BooksFilters;
 
 type TagsState =
   { status: 'loading' } | { status: 'success'; tags: string[] } | { status: 'error' };
@@ -74,8 +74,8 @@ function toggleIn<T>(list: readonly T[], value: T, checked: boolean): T[] {
     : list.filter((item: T): boolean => item !== value);
 }
 
-const INITIAL_FILTERS: BookFilters = { query: '', difficulties: [], tags: [] };
-const INITIAL_SLICE: BooksSlice = { books: [], state: { status: 'loading', error: null } };
+const INITIAL_FILTERS: BooksFilters = { query: '', difficulties: [], tags: [] };
+const INITIAL_SLICE: BooksState = { books: [], state: { status: 'loading', error: null } };
 const DIFFICULTY_OPTIONS: readonly DifficultyOption[] = [
   { value: 'EASY', label: 'Easy', severity: 'success' },
   { value: 'MEDIUM', label: 'Medium', severity: 'warn' },
@@ -89,7 +89,7 @@ const sameList = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((value: string, index: number): boolean => value === b[index]);
 
 /** Normalises the UI filters so whitespace or click order never trigger a new request. */
-const toBookQuery = ({ query, difficulties, tags }: BookFilters): BookQuery => ({
+const toBookQuery = ({ query, difficulties, tags }: BooksFilters): BookQuery => ({
   query: query.trim(),
   difficulties: [...difficulties].sort(),
   tags: [...tags].sort(),
@@ -131,9 +131,9 @@ export class HomeComponent {
   protected readonly clearFilters$: Subject<void> = new Subject<void>();
 
   // Sources
-  private readonly _filters$: Observable<BookFilters> = merge(
+  private readonly _filters$: Observable<BooksFilters> = merge(
     this.search$.pipe(
-      map((query: string): FilterReducer => (filters: BookFilters): BookFilters => ({
+      map((query: string): FilterReducer => (filters: BooksFilters): BooksFilters => ({
         ...filters,
         query,
       })),
@@ -141,7 +141,7 @@ export class HomeComponent {
     this.difficultyToggle$.pipe(
       map(
         ({ value, checked }: ToggleChange<Difficulty>): FilterReducer =>
-          (filters: BookFilters): BookFilters => ({
+          (filters: BooksFilters): BooksFilters => ({
             ...filters,
             difficulties: toggleIn(filters.difficulties, value, checked),
           }),
@@ -150,16 +150,16 @@ export class HomeComponent {
     this.tagToggle$.pipe(
       map(
         ({ value, checked }: ToggleChange<string>): FilterReducer =>
-          (filters: BookFilters): BookFilters => ({
+          (filters: BooksFilters): BooksFilters => ({
             ...filters,
             tags: toggleIn(filters.tags, value, checked),
           }),
       ),
     ),
-    this.clearFilters$.pipe(map((): FilterReducer => (): BookFilters => INITIAL_FILTERS)),
+    this.clearFilters$.pipe(map((): FilterReducer => (): BooksFilters => INITIAL_FILTERS)),
   ).pipe(
     scan(
-      (filters: BookFilters, reduce: FilterReducer): BookFilters => reduce(filters),
+      (filters: BooksFilters, reduce: FilterReducer): BooksFilters => reduce(filters),
       INITIAL_FILTERS,
     ),
     startWith(INITIAL_FILTERS),
@@ -174,11 +174,11 @@ export class HomeComponent {
     distinctUntilChanged(isSameQuery),
   );
 
-  private readonly _slice$: Observable<BooksSlice> = this._query$.pipe(
-    switchMap((query: BookQuery): Observable<BooksSlice> =>
+  private readonly _slice$: Observable<BooksState> = this._query$.pipe(
+    switchMap((query: BookQuery): Observable<BooksState> =>
       this._bookService.getBooks(query).pipe(
-        map((books: Book[]): BooksSlice => ({ books, state: { status: 'success', error: null } })),
-        catchError((): Observable<BooksSlice> =>
+        map((books: Book[]): BooksState => ({ books, state: { status: 'success', error: null } })),
+        catchError((): Observable<BooksState> =>
           of({ books: [], state: { status: 'error', error: LOAD_ERROR } }),
         ),
         startWith(INITIAL_SLICE),
@@ -201,7 +201,7 @@ export class HomeComponent {
   protected readonly bookCount: Signal<number> = computed((): number => this.slice().books.length);
 
   protected readonly hasFilters: Signal<boolean> = computed((): boolean => {
-    const { query, difficulties, tags }: BookFilters = this.filters();
+    const { query, difficulties, tags }: BooksFilters = this.filters();
     return query.trim() !== '' || difficulties.length > 0 || tags.length > 0;
   });
 
@@ -214,18 +214,19 @@ export class HomeComponent {
         book,
         difficultyLabel: option.label,
         severity: option.severity,
-        chapters: book.sections.length,
-        endings: book.sections.filter((section): boolean => section.type === 'END').length,
+        chapters: book.chapters,
+        endings: book.endings,
       };
     }),
   );
 
   // State
-  protected readonly slice: Signal<BooksSlice> = toSignal(this._slice$, { requireSync: true });
-  protected readonly filters: Signal<BookFilters> = toSignal(this._filters$, { requireSync: true });
+  protected readonly slice: Signal<BooksState> = toSignal(this._slice$, { requireSync: true });
+  protected readonly filters: Signal<BooksFilters> = toSignal(this._filters$, {
+    requireSync: true,
+  });
   protected readonly tagsState: Signal<TagsState> = toSignal(this._tags$, {
     initialValue: { status: 'loading' },
   });
   protected readonly difficulties: readonly DifficultyOption[] = DIFFICULTY_OPTIONS;
-  protected readonly skeletons: readonly number[] = [1, 2, 3];
 }

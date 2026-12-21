@@ -9,7 +9,14 @@ import {
   WritableSignal,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormControl,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
   catchError,
@@ -54,8 +61,22 @@ interface FieldError {
   message: string;
 }
 
+type RegistrationForm = CreateUser & { confirmPassword: string };
+
 const INITIAL_STATE: RegistrationState = { phase: 'idle', error: null };
 const CREATE_ERROR = 'We could not create your account. Please try again.';
+
+function passwordsMatch(control: AbstractControl): ValidationErrors | null {
+  const password: unknown = control.get('password')?.value;
+  const confirmation: unknown = control.get('confirmPassword')?.value;
+  return typeof password === 'string' &&
+    typeof confirmation === 'string' &&
+    password.length > 0 &&
+    confirmation.length > 0 &&
+    password !== confirmation
+    ? { passwordMismatch: true }
+    : null;
+}
 
 function registrationError(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
@@ -122,14 +143,22 @@ export class RegisterFormComponent {
   private readonly _router: Router = inject(Router);
 
   // Forms
-  public readonly form: ModelFormGroup<CreateUser> = this._fb.group({
-    username: new FormControl<string>('', { nonNullable: true, validators: Validators.required }),
-    password: new FormControl<string>('', { nonNullable: true, validators: Validators.required }),
-  });
+  public readonly form: ModelFormGroup<RegistrationForm> = this._fb.group(
+    {
+      username: new FormControl<string>('', { nonNullable: true, validators: Validators.required }),
+      password: new FormControl<string>('', { nonNullable: true, validators: Validators.required }),
+      confirmPassword: new FormControl<string>('', {
+        nonNullable: true,
+        validators: Validators.required,
+      }),
+    },
+    { validators: passwordsMatch },
+  );
 
   // Actions
   protected readonly submit$: Subject<void> = new Subject<void>();
   protected readonly hidePassword: WritableSignal<boolean> = signal<boolean>(true);
+  protected readonly hideConfirmation: WritableSignal<boolean> = signal<boolean>(true);
 
   // Sources
   private readonly _authState$: Observable<AuthState> = toObservable(this._auth.state);
@@ -137,7 +166,10 @@ export class RegisterFormComponent {
   private readonly _registration$: Observable<RegistrationState> = this.submit$.pipe(
     tap((): void => this.form.markAllAsTouched()),
     filter((): boolean => this.form.valid),
-    map((): CreateUser => this.form.getRawValue()),
+    map((): CreateUser => ({
+      username: this.form.controls.username.value,
+      password: this.form.controls.password.value,
+    })),
     exhaustMap((credentials: CreateUser): Observable<RegistrationState> =>
       this._user.create(credentials).pipe(
         switchMap((): Observable<RegistrationState> =>

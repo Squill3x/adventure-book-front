@@ -12,7 +12,6 @@
     ancient mysteries, and become the hero of your own story.
   </p>
 
-  <!-- Always rendered (just hidden) so showing it doesn't change the header height. -->
   <p class="mt-4 min-h-6 text-gold-300" [class.invisible]="booksLoading() || booksError() !== null">
     <i class="pi pi-book" aria-hidden="true"> </i>
     {{ bookCount() }} Epic Adventures Available
@@ -98,7 +97,7 @@
     class="grid min-h-80 w-full auto-rows-[minmax(20rem,auto)] grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] content-start gap-6"
   >
     @if (booksLoading()) {
-      @for (s of skeletons; track s) {
+      @for (s of [].constructor(3); track s) {
         <p-skeleton height="20rem" borderRadius="1.25rem" />
       }
     } @else if (booksError(); as message) {

@@ -16,9 +16,9 @@ export interface BookOption {
 
 export interface BookSection {
   id: number;
+  title?: string;
   text: string;
   type: SectionType;
-  /** Absent on END sections. */
   options?: BookOption[];
 }
 
@@ -27,8 +27,10 @@ export interface Book {
   title: string;
   author: string;
   difficulty: Difficulty;
-  sections: BookSection[];
-  /** Not in the JSON files: optional, used by the home page when present. */
-  description?: string;
-  tags?: string[];
+  begin: BookSection;
+  chapters: number;
+  endings: number;
+
+  description?: string; // Not in file
+  tags?: string[]; // Not in file
 }
