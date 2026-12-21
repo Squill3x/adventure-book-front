@@ -5,3 +5,6 @@ version_provider = "scm"        # the latest git tag is the current version
 tag_format = "v$version"
 major_version_zero = true       # feat bumps stay 0.x until you're ready for 1.0
 update_changelog_on_bump = true
+pre_bump_hooks = [
+    "npm version $CZ_PRE_NEW_VERSION --no-git-tag-version --allow-same-version",
+]
