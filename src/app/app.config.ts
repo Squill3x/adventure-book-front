@@ -7,13 +7,14 @@ import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
 import { authInterceptor } from './intercept/auth.interceptor';
 import { noAuthInterceptor } from './intercept/no-auth.interceptor';
+import { apiUrlInterceptor } from './intercept/api.interceptor';
 import { AdventureTheme } from './theme/preset';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor, noAuthInterceptor])),
+    provideHttpClient(withInterceptors([authInterceptor, noAuthInterceptor, apiUrlInterceptor])),
     providePrimeNG({
       theme: {
         preset: AdventureTheme,
