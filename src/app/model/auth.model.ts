@@ -25,7 +25,7 @@ export interface AuthState extends FeatureState {
   readonly session: AuthSession | null;
 }
 
-export const initialAuthState: AuthState = {
+export const InitialAuthState: AuthState = {
   status: 'success',
   error: null,
   session: null,

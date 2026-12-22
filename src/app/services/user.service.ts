@@ -4,17 +4,15 @@ import { Observable } from 'rxjs';
 
 import { AppUser, CreateUser } from '../model/user.model';
 
-const URL = '/api/v1/users';
-
 @Injectable({ providedIn: 'root' })
 export class UserService {
   private readonly _http: HttpClient = inject(HttpClient);
 
   public me(): Observable<AppUser> {
-    return this._http.get<AppUser>(`${URL}/me`);
+    return this._http.get<AppUser>(`/users/me`);
   }
 
   public create(user: CreateUser): Observable<AppUser> {
-    return this._http.post<AppUser>(URL, user);
+    return this._http.post<AppUser>(`/users`, user);
   }
 }

@@ -19,13 +19,10 @@ import {
   AuthEvent,
   AuthSession,
   AuthState,
-  initialAuthState,
+  InitialAuthState,
   TokenRequest,
   TokenResponse,
 } from '../model/auth.model';
-
-const SESSION_KEY = 'advbk.auth.session';
-const TOKEN_URL = '/api/v1/auth/token';
 
 const reduce = (state: AuthState, event: AuthEvent): AuthState => {
   if (event === null) {
@@ -39,7 +36,7 @@ const reduce = (state: AuthState, event: AuthEvent): AuthState => {
     case 'login-failure':
       return { status: 'error', error: event.error, session: null };
     case 'logout':
-      return initialAuthState;
+      return InitialAuthState;
   }
 };
 
@@ -76,10 +73,12 @@ export class AuthService {
   private readonly _http: HttpClient = inject(HttpClient);
   private readonly _storage: SessionStorageService = inject(SessionStorageService);
 
+  private readonly SESSION_KEY: string = 'advbk.auth.session';
+
   // Initial state
   private readonly _initialState: AuthState = ((): AuthState => {
-    const stored: AuthSession | null = this._storage.get(SESSION_KEY, null);
-    return { ...initialAuthState, session: isValid(stored) ? stored : null };
+    const stored: AuthSession | null = this._storage.get(this.SESSION_KEY, null);
+    return { ...InitialAuthState, session: isValid(stored) ? stored : null };
   })();
 
   // Actions
@@ -88,13 +87,12 @@ export class AuthService {
 
   // Sources
   private readonly _login$: Observable<AuthEvent> = this.login$.pipe(
-    // exhaustMap ignores double submits while a request is in flight
     exhaustMap((credentials: TokenRequest): Observable<AuthEvent> =>
       this._http
-        .post<TokenResponse>(TOKEN_URL, new HttpParams({ fromObject: { ...credentials } }))
+        .post<TokenResponse>('/auth/token', new HttpParams({ fromObject: { ...credentials } }))
         .pipe(
           map((response: TokenResponse): AuthSession => toSession(response)),
-          tap((session: AuthSession): void => this._storage.set(SESSION_KEY, session)),
+          tap((session: AuthSession): void => this._storage.set(this.SESSION_KEY, session)),
           map((session: AuthSession): AuthEvent => ({ type: 'login-success', session })),
           catchError((error: unknown): Observable<AuthEvent> =>
             of({ type: 'login-failure', error: toMessage(error) }),
@@ -105,7 +103,7 @@ export class AuthService {
   );
 
   private readonly _logout$: Observable<AuthEvent> = this.logout$.pipe(
-    tap((): void => void this._storage.remove(SESSION_KEY)),
+    tap((): void => void this._storage.remove(this.SESSION_KEY)),
     map((): AuthEvent => ({ type: 'logout' })),
   );
 

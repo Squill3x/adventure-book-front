@@ -15,37 +15,33 @@ export interface BookQuery {
   readonly tags: readonly string[];
 }
 
-/**
- * GET /books?query=dragon&difficulties=EASY&difficulties=HARD&tags=magic,tower
- * Empty fields are left out, arrays repeat the key.
- */
-export const toHttpParams = ({ query, difficulties, tags }: BookQuery): HttpParams =>
-  new HttpParams({
-    fromObject: {
-      ...(query ? { query } : {}),
-      ...(difficulties.length ? { difficulties: [...difficulties] } : {}),
-      ...(tags.length ? { tags: [...tags] } : {}),
-    },
-  });
-
 @Injectable({ providedIn: 'root' })
 export class BookService {
   private readonly _http: HttpClient = inject(HttpClient);
 
-  getBooks(query: BookQuery): Observable<BookSummary[]> {
-    return this._http.get<BookSummary[]>('/api/v1/books', { params: toHttpParams(query) });
+  //  GET /books?query=dragon&difficulties=EASY&difficulties=HARD&tags=magic,tower
+  getBooks(bookQuery: BookQuery): Observable<BookSummary[]> {
+    const { query, difficulties, tags } = bookQuery;
+    const params = new HttpParams({
+      fromObject: {
+        ...(query ? { query } : {}),
+        ...(difficulties.length ? { difficulties: [...difficulties] } : {}),
+        ...(tags.length ? { tags: [...tags] } : {}),
+      },
+    });
+    return this._http.get<BookSummary[]>('/books', { params });
   }
 
   getTags(): Observable<string[]> {
-    return this._http.get<string[]>('/api/v1/books/tags');
+    return this._http.get<string[]>('/books/tags');
   }
 
   getBook(id: string): Observable<Book> {
-    return this._http.get<Book>(`/api/v1/books/${id}`);
+    return this._http.get<Book>(`/books/${id}`);
   }
 
   getHealth(bookId: string): Observable<BookHealthResponse> {
-    return this._http.get<BookHealthResponse>(`/api/v1/books/${encodeURIComponent(bookId)}/health`);
+    return this._http.get<BookHealthResponse>(`/books/${encodeURIComponent(bookId)}/health`);
   }
 
   chooseOption(
@@ -54,7 +50,7 @@ export class BookService {
     optionId: number,
   ): Observable<UserBookSectionResponse> {
     return this._http.post<UserBookSectionResponse>(
-      `/api/v1/books/${encodeURIComponent(bookId)}/sections/${encodeURIComponent(sectionId)}/choice`,
+      `/books/${encodeURIComponent(bookId)}/sections/${encodeURIComponent(sectionId)}/choice`,
       { optionId },
     );
   }
