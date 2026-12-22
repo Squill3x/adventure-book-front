@@ -7,6 +7,7 @@ import {
   distinctUntilChanged,
   exhaustMap,
   map,
+  merge,
   Observable,
   of,
   startWith,
@@ -44,6 +45,7 @@ const INITIAL_STATE: PlayState = {
 };
 const BOOK_ERROR = 'Could not load this adventure. Please return to the library and try again.';
 const SECTION_ERROR = 'Could not load the next section. Please try that choice again.';
+const RESTART_ERROR = 'Could not restart or reload this adventure. Please try again.';
 
 @Component({
   selector: 'advbk-play',
@@ -57,6 +59,7 @@ export class PlayComponent {
 
   // Actions
   protected readonly choose$: Subject<number> = new Subject<number>();
+  protected readonly restart$: Subject<void> = new Subject<void>();
   protected readonly retryHealth$: Subject<void> = new Subject<void>();
 
   // Sources
@@ -70,25 +73,50 @@ export class PlayComponent {
 
       return this._books.getBook(id).pipe(
         switchMap((book: Book): Observable<PlayState> => {
+          let currentBook = book;
           let progress: UserBookSectionResponse | null = null;
 
-          const choices$ = this.choose$.pipe(
-            exhaustMap((optionId: number): Observable<ChoiceState> => {
-              const section = progress?.section ?? book.begin;
+          const choices$ = merge(
+            this.choose$.pipe(map((optionId) => ({ type: 'choice' as const, optionId }))),
+            this.restart$.pipe(map(() => ({ type: 'restart' as const }))),
+          ).pipe(
+            exhaustMap((action): Observable<ChoiceState> => {
+              if (action.type === 'restart') {
+                return this._books.chooseOption(book.id, 'restart', -1).pipe(
+                  switchMap(() => this._books.getBook(book.id)),
+                  map((restartedBook: Book): ChoiceState => {
+                    currentBook = restartedBook;
+                    progress = null;
+                    this.retryHealth$.next();
+                    return { loading: false, book: currentBook, progress, error: null };
+                  }),
+                  catchError((): Observable<ChoiceState> =>
+                    of({ loading: false, book: currentBook, progress, error: RESTART_ERROR }),
+                  ),
+                  startWith<ChoiceState>({
+                    loading: true,
+                    book: currentBook,
+                    progress,
+                    error: null,
+                  }),
+                );
+              }
 
-              return this._books.chooseOption(book.id, section.id, optionId).pipe(
+              const section = progress?.section ?? currentBook.begin;
+
+              return this._books.chooseOption(currentBook.id, section.id, action.optionId).pipe(
                 map((response: UserBookSectionResponse): ChoiceState => {
                   if (!Number.isFinite(response.health)) {
                     throw new Error('Invalid health returned for the selected choice');
                   }
 
                   progress = response;
-                  return { loading: false, book, progress, error: null };
+                  return { loading: false, book: currentBook, progress, error: null };
                 }),
                 catchError((): Observable<ChoiceState> =>
-                  of({ loading: false, book, progress, error: SECTION_ERROR }),
+                  of({ loading: false, book: currentBook, progress, error: SECTION_ERROR }),
                 ),
-                startWith<ChoiceState>({ loading: true, book, progress, error: null }),
+                startWith<ChoiceState>({ loading: true, book: currentBook, progress, error: null }),
               );
             }),
             startWith<ChoiceState>({ loading: false, book, progress, error: null }),

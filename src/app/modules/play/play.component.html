@@ -110,11 +110,25 @@
 
         <span role="status" class="sr-only">
           @if (play.loading) {
-            Loading the next section...
+            Loading adventure...
           }
         </span>
 
-        @if (section.type === 'END') {
+        @if (
+          play.progress
+            ? play.progress.health <= 0
+            : play.health.status === 'success' && play.health.data.health <= 0
+        ) {
+          <div class="mt-8 border-t border-line pt-6" role="status">
+            <p class="font-semibold">Game over. You have run out of health.</p>
+            <div class="mt-4 flex flex-wrap gap-3">
+              <button pButton type="button" [disabled]="play.loading" (click)="restart$.next()">
+                {{ play.loading ? 'Restarting...' : 'Restart Quest' }}
+              </button>
+              <a pButton routerLink="/home">Back to Library</a>
+            </div>
+          </div>
+        } @else if (section.type === 'END') {
           <div class="mt-8 border-t border-line pt-6">
             <p class="font-semibold">You have reached an ending.</p>
             <a pButton routerLink="/home" class="mt-4">Back to Library</a>
