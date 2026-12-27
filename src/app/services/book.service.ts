@@ -37,7 +37,7 @@ export class BookService {
   }
 
   getBook(id: string): Observable<Book> {
-    return this._http.get<Book>(`/books/${id}`);
+    return this._http.get<Book>(`/books/${encodeURIComponent(id)}`);
   }
 
   getHealth(bookId: string): Observable<BookHealthResponse> {
