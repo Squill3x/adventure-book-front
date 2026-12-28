@@ -9,6 +9,7 @@ import { TagModule } from 'primeng/tag';
 import {
   catchError,
   defer,
+  distinctUntilChanged,
   exhaustMap,
   filter,
   from,
@@ -25,7 +26,11 @@ import {
 } from 'rxjs';
 import { BookSummary } from '../../../model/book.model';
 import { BookQuery, BookService } from '../../../services/book.service';
-import { DIFFICULTY_OPTIONS, DifficultyOption } from '../book-filters/book-filters.component';
+import {
+  DIFFICULTY_OPTIONS,
+  DifficultyOption,
+  isSameQuery,
+} from '../book-filters/book-filters.component';
 import { FeatureState } from '../../../model/state.model';
 
 interface BookCard {
@@ -119,6 +124,7 @@ export class BookCardListComponent {
       map(([, query]): BookQuery => query),
     ),
   ).pipe(
+    distinctUntilChanged(isSameQuery),
     switchMap((query: BookQuery): Observable<BooksState> =>
       this._books.getBooks(query).pipe(
         map((books: BookSummary[]): BooksState => ({

@@ -54,7 +54,7 @@ const toBookQuery = ({ query, difficulties, tags }: BooksFilters): BookQuery => 
   tags: [...tags].sort(),
 });
 
-const isSameQuery = (a: BookQuery, b: BookQuery): boolean =>
+export const isSameQuery = (a: BookQuery, b: BookQuery): boolean =>
   a.query === b.query && sameList(a.difficulties, b.difficulties) && sameList(a.tags, b.tags);
 
 @Component({
