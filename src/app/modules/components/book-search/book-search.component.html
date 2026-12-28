@@ -1,0 +1,14 @@
+<p-iconfield class="block w-full">
+  <p-inputicon class="pi pi-search" />
+  <input
+    #search
+    pInputText
+    type="search"
+    class="w-full"
+    placeholder="Search adventures..."
+    aria-label="Search adventures"
+    [value]="query()"
+    [formControl]="control"
+    /* (input)="queryChange.emit(search.value)" */
+  />
+</p-iconfield>

@@ -1,0 +1,88 @@
+@let restart_ = restart();
+@if (restart_?.navigationError) {
+  <p-message class="mb-4 w-full" severity="error" role="alert">
+    {{ restart_?.error }}
+  </p-message>
+}
+
+<div
+  class="grid min-h-80 w-full auto-rows-[minmax(20rem,auto)] grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] content-start gap-6"
+>
+  @if (books().status === 'loading') {
+    @for (s of [].constructor(3); track $index) {
+      <p-skeleton height="20rem" borderRadius="1.25rem" />
+    }
+  } @else if (books().error; as message) {
+    <p-message class="col-span-full" severity="error" role="alert">{{ message }}</p-message>
+  } @else {
+    @for (card of cards(); track card.book.id) {
+      <p-card class="block">
+        <h3 class="text-xl font-bold">{{ card.book.title }}</h3>
+        <p class="mt-0.5 mb-3 text-sm text-ink-muted">by {{ card.book.author }}</p>
+        @if (card.book.description) {
+          <p class="mb-4 text-[0.95rem] leading-normal">{{ card.book.description }}</p>
+        }
+        <div class="mb-3 flex flex-wrap items-center gap-3 text-sm text-ink-muted">
+          <p-tag [value]="card.difficulty.label" [severity]="card.difficulty.severity" />
+          <span
+            ><i class="pi pi-bookmark" aria-hidden="true"></i>
+            {{ card.book.chapters }} chapters</span
+          >
+          <span><i class="pi pi-flag" aria-hidden="true"></i> {{ card.book.endings }} endings</span>
+        </div>
+        @if (card.book.tags?.length) {
+          <ul class="mb-5 flex list-none flex-wrap gap-1.5 p-0" aria-label="Tags">
+            @for (t of card.book.tags; track t) {
+              <li><p-tag severity="secondary" rounded [value]="t" /></li>
+            }
+          </ul>
+        }
+        @if (card.book.sectionType === 'END') {
+          <button
+            pButton
+            type="button"
+            class="w-full"
+            fluid
+            [disabled]="restart_?.status === 'loading'"
+            [attr.aria-label]="'Restart quest: ' + card.book.title"
+            (click)="restart$.next(card.book)"
+          >
+            <i class="pi pi-replay" aria-hidden="true"></i>
+            <span>{{
+              restart_?.status === 'loading' && restart_?.bookId === card.book.id
+                ? 'Restarting...'
+                : 'Restart Quest'
+            }}</span>
+          </button>
+          @if (
+            restart_?.status === 'error' &&
+            !restart_?.navigationError &&
+            restart_?.bookId === card.book.id
+          ) {
+            <p-message class="mt-3 block" severity="error" role="alert">{{
+              restart_?.error
+            }}</p-message>
+          }
+        } @else {
+          <a
+            pButton
+            class="w-full"
+            fluid
+            [routerLink]="['/play', card.book.id]"
+            [attr.aria-label]="
+              (card.book.sectionType === 'BEGIN' ? 'Begin quest: ' : 'Continue quest: ') +
+              card.book.title
+            "
+          >
+            <i class="pi pi-star" aria-hidden="true"></i>
+            <span>{{ card.book.sectionType === 'BEGIN' ? 'Begin Quest' : 'Continue Quest' }}</span>
+          </a>
+        }
+      </p-card>
+    } @empty {
+      <p class="col-span-full text-center text-ink-muted" role="status">
+        No adventures match your search.
+      </p>
+    }
+  }
+</div>

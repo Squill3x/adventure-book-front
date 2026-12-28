@@ -53,7 +53,6 @@ export class LoginFormComponent {
 
   // Actions
   protected readonly submit$: Subject<void> = new Subject<void>();
-  public readonly hidePassword: WritableSignal<boolean> = signal<boolean>(true);
 
   // Sources
   private readonly _validSubmit$: Observable<TokenRequest> = this.submit$.pipe(
@@ -62,10 +61,11 @@ export class LoginFormComponent {
     map((): TokenRequest => this.form.getRawValue()),
   );
 
-  // Selectors
-
   // State
   public readonly state: InputSignal<FeatureState> = input.required<FeatureState>();
+  public readonly hidePassword: WritableSignal<boolean> = signal<boolean>(true);
+
+  // Selectors
 
   // Outputs
   public readonly submitted = outputFromObservable<TokenRequest>(this._validSubmit$, {

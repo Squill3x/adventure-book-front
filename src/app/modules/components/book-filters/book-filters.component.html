@@ -1,0 +1,52 @@
+<advbk-book-search [query]="filters().query" (queryChange)="search$.next($event)" />
+
+<div
+  class="mt-4 mb-6 flex flex-wrap items-center justify-center gap-2"
+  role="group"
+  aria-label="Filters"
+>
+  <span class="mr-1 text-ink-muted">
+    <i class="pi pi-filter" aria-hidden="true"></i>
+    Filters:
+  </span>
+
+  @let tags = tagsState();
+  @if (tags.status === 'loading') {
+    <span role="status" class="sr-only"> Loading tags... </span>
+    @for (s of [].constructor(9); track $index) {
+      <p-skeleton width="5rem" height="2.15rem" borderRadius="999px" aria-hidden="true" />
+    }
+  } @else if (tags.error; as error) {
+    <span role="alert" class="text-sm text-red-600">{{ error }}</span>
+  } @else {
+    @for (t of tags.tags; track t) {
+      <p-togglebutton
+        [onLabel]="t"
+        [offLabel]="t"
+        [ngModel]="filters().tags.includes(t)"
+        (onChange)="tagToggle$.next({ value: t, checked: $event.checked })"
+      />
+    }
+  }
+
+  @for (d of difficulties; track d.value) {
+    <p-togglebutton
+      [onLabel]="d.label"
+      [offLabel]="d.label"
+      [ngModel]="filters().difficulties.includes(d.value)"
+      (onChange)="difficultyToggle$.next({ value: d.value, checked: $event.checked })"
+    />
+  }
+
+  <!-- Keep the button in the layout so showing it does not re-centre the chips. -->
+  <button
+    pButton
+    type="button"
+    link
+    size="small"
+    [class.invisible]="!hasFilters()"
+    (click)="clearFilters$.next()"
+  >
+    Clear
+  </button>
+</div>
