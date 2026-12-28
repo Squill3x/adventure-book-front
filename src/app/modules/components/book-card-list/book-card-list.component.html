@@ -37,7 +37,7 @@
             }
           </ul>
         }
-        @if (card.book.sectionType === 'END') {
+        @if (card.book.health <= 0 || card.book.sectionType === 'END') {
           <button
             pButton
             type="button"

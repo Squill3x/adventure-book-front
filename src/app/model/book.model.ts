@@ -46,6 +46,7 @@ export interface BookSummary {
   endings: number;
   tags?: string[];
   sectionType: SectionType; // current section type
+  health: number;
 }
 
 export interface Book extends BookSummary {

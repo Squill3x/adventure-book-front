@@ -22,9 +22,6 @@ export class LoginComponent {
   public readonly auth: AuthService = inject(AuthService);
   private readonly _router: Router = inject(Router);
   private readonly _route: ActivatedRoute = inject(ActivatedRoute);
-  protected readonly message: string | null =
-    (this._router.currentNavigation()?.extras.info as Partial<RouteState> | undefined)?.message ??
-    null;
 
   // Inputs
   // Actions
@@ -44,6 +41,10 @@ export class LoginComponent {
   );
 
   // State
+  protected readonly message: string | null =
+    (this._router.currentNavigation()?.extras.info as Partial<RouteState> | undefined)?.message ??
+    null;
+
   // Selectors
   // private readonly _onRedirect: Signal<string | null> = toSignal(this._redirect$, {
   //   initialValue: null,

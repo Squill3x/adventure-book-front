@@ -68,12 +68,6 @@ export class BookCardListComponent {
     status: 'loading',
     error: null,
   };
-  private readonly InitialRestart: RestartState = {
-    bookId: '',
-    navigationError: false,
-    status: 'loading',
-    error: null,
-  };
 
   // Inputs
   public readonly query = input.required<BookQuery>();
@@ -110,21 +104,26 @@ export class BookCardListComponent {
         catchError((): Observable<RestartState> =>
           of({ status: 'error', error: RESTART_ERROR, bookId: book.id, navigationError: false }),
         ),
-        startWith<RestartState>(this.InitialRestart),
+        startWith<RestartState>({
+          status: 'loading',
+          error: null,
+          bookId: book.id,
+          navigationError: false,
+        }),
       ),
     ),
     share(),
   );
 
   private readonly _books$: Observable<BooksState> = merge(
-    this._query$,
+    this._query$.pipe(distinctUntilChanged(isSameQuery)),
+    // Reloads the unchanged query, so it must bypass the duplicate filter.
     this._restart$.pipe(
       filter((restart: RestartState): boolean => restart.navigationError),
       withLatestFrom(this._query$),
       map(([, query]): BookQuery => query),
     ),
   ).pipe(
-    distinctUntilChanged(isSameQuery),
     switchMap((query: BookQuery): Observable<BooksState> =>
       this._books.getBooks(query).pipe(
         map((books: BookSummary[]): BooksState => ({
@@ -146,7 +145,7 @@ export class BookCardListComponent {
     initialValue: this.InitialBooks,
   });
   protected readonly restart: Signal<RestartState | null> = toSignal(this._restart$, {
-    initialValue: this.InitialRestart,
+    initialValue: null,
   });
 
   // Selectors
