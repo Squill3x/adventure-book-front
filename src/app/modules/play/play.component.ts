@@ -35,17 +35,10 @@ type HealthState =
   { status: 'loading' } | { status: 'error' } | { status: 'success'; data: BookHealthResponse };
 type ChoiceState = Omit<PlayState, 'health'>;
 
-const INITIAL_HEALTH: HealthState = { status: 'loading' };
-const INITIAL_STATE: PlayState = {
-  loading: true,
-  book: null,
-  progress: null,
-  error: null,
-  health: INITIAL_HEALTH,
-};
 const BOOK_ERROR = 'Could not load this adventure. Please return to the library and try again.';
 const SECTION_ERROR = 'Could not load the next section. Please try that choice again.';
 const RESTART_ERROR = 'Could not restart or reload this adventure. Please try again.';
+const HEALTH_ERROR = 'Could not load health. Please try again.';
 
 @Component({
   selector: 'advbk-play',
@@ -57,10 +50,20 @@ export class PlayComponent {
   private readonly _route: ActivatedRoute = inject(ActivatedRoute);
   private readonly _books: BookService = inject(BookService);
 
+  private readonly InitialHealth: HealthState = { status: 'loading' };
+
+  private readonly InitialPlay: PlayState = {
+    loading: true,
+    book: null,
+    progress: null,
+    error: null,
+    health: this.InitialHealth,
+  };
+
   // Actions
   protected readonly choose$: Subject<number> = new Subject<number>();
   protected readonly restart$: Subject<void> = new Subject<void>();
-  protected readonly retryHealth$: Subject<void> = new Subject<void>();
+  // protected readonly retryHealth$: Subject<void> = new Subject<void>();
 
   // Sources
   private readonly _play$: Observable<PlayState> = this._route.paramMap.pipe(
@@ -68,7 +71,7 @@ export class PlayComponent {
     distinctUntilChanged(),
     switchMap((id: string | null): Observable<PlayState> => {
       if (!id) {
-        return of({ ...INITIAL_STATE, loading: false, error: BOOK_ERROR });
+        return of({ ...this.InitialPlay, loading: false, error: BOOK_ERROR });
       }
 
       return this._books.getBook(id).pipe(
@@ -87,7 +90,7 @@ export class PlayComponent {
                   map((restartedBook: Book): ChoiceState => {
                     currentBook = restartedBook;
                     progress = null;
-                    this.retryHealth$.next();
+                    // this.retryHealth$.next();
                     return { loading: false, book: currentBook, progress, error: null };
                   }),
                   catchError((): Observable<ChoiceState> =>
@@ -122,24 +125,19 @@ export class PlayComponent {
             startWith<ChoiceState>({ loading: false, book, progress, error: null }),
           );
 
-          const health$ = this.retryHealth$.pipe(
-            startWith(undefined),
-            switchMap((): Observable<HealthState> =>
-              this._books.getHealth(book.id).pipe(
-                map((data: BookHealthResponse): HealthState => {
-                  if (
-                    !Number.isFinite(data.health) ||
-                    !Number.isFinite(data.maxHealth) ||
-                    data.maxHealth <= 0
-                  ) {
-                    throw new Error('Invalid health returned for the adventure');
-                  }
-                  return { status: 'success', data };
-                }),
-                catchError((): Observable<HealthState> => of({ status: 'error' })),
-                startWith<HealthState>(INITIAL_HEALTH),
-              ),
-            ),
+          const health$ = this._books.getHealth(book.id).pipe(
+            map((data: BookHealthResponse): HealthState => {
+              if (
+                !Number.isFinite(data.health) ||
+                !Number.isFinite(data.maxHealth) ||
+                data.maxHealth <= 0
+              ) {
+                throw new Error('Invalid health returned for the adventure');
+              }
+              return { status: 'success', data };
+            }),
+            catchError((): Observable<HealthState> => of({ status: 'error', error: HEALTH_ERROR })),
+            startWith<HealthState>(this.InitialHealth),
           );
 
           return combineLatest([choices$, health$]).pipe(
@@ -150,9 +148,9 @@ export class PlayComponent {
           );
         }),
         catchError((): Observable<PlayState> =>
-          of({ ...INITIAL_STATE, loading: false, error: BOOK_ERROR }),
+          of({ ...this.InitialPlay, loading: false, error: BOOK_ERROR }),
         ),
-        startWith(INITIAL_STATE),
+        startWith(this.InitialPlay),
       );
     }),
     takeUntilDestroyed(),
@@ -162,7 +160,7 @@ export class PlayComponent {
 
   // State
   protected readonly state: Signal<PlayState> = toSignal(this._play$, {
-    initialValue: INITIAL_STATE,
+    initialValue: this.InitialPlay,
   });
 
   protected readonly healthBar = computed(() => {

@@ -47,13 +47,13 @@
           } @else if (play.health.status === 'error') {
             <div class="text-right text-xs" role="alert">
               <span> Could not load health. </span>
-              <button
+              <!-- <button
                 type="button"
                 class="ml-1 cursor-pointer font-semibold text-gold-700 underline"
                 (click)="retryHealth$.next()"
               >
                 Retry
-              </button>
+              </button> -->
             </div>
           } @else {
             <span class="block text-right text-xs text-ink-muted" role="status">
