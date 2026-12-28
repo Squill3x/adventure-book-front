@@ -4,14 +4,16 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { filter, map, Observable, tap, withLatestFrom } from 'rxjs';
 
 import { CardModule } from 'primeng/card';
+import { MessageModule } from 'primeng/message';
 
 import { AuthService } from '../../services/auth.service';
 import { AuthState } from '../../model/auth.model';
+import { RouteState } from '../../model/route.model';
 import { LoginFormComponent } from '../components/login-form/login-form.component';
 
 @Component({
   standalone: true,
-  imports: [CardModule, LoginFormComponent, RouterLink],
+  imports: [CardModule, LoginFormComponent, MessageModule, RouterLink],
   selector: 'advbk-login',
   templateUrl: './login.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,6 +22,9 @@ export class LoginComponent {
   public readonly auth: AuthService = inject(AuthService);
   private readonly _router: Router = inject(Router);
   private readonly _route: ActivatedRoute = inject(ActivatedRoute);
+  protected readonly message: string | null =
+    (this._router.currentNavigation()?.extras.info as Partial<RouteState> | undefined)?.message ??
+    null;
 
   // Inputs
   // Actions

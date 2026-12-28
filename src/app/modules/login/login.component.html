@@ -15,6 +15,12 @@
         <p class="mt-2 text-base text-ink-muted">Sign in to open your Adventure Book</p>
       </header>
 
+      @if (message) {
+        <div role="status" class="mb-2">
+          <p-message severity="info" size="small">{{ message }}</p-message>
+        </div>
+      }
+
       <advbk-login-form [state]="auth.state()" (onSubmit)="auth.login$.next($event)" />
       <p class="mt-4 text-center text-sm text-ink-muted">
         New to Adventure Book?
