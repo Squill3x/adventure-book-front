@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, Signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { filter, map, Observable, tap, withLatestFrom } from 'rxjs';
 
 import { CardModule } from 'primeng/card';
@@ -21,6 +21,7 @@ export class LoginComponent {
   private readonly _router: Router = inject(Router);
   private readonly _route: ActivatedRoute = inject(ActivatedRoute);
 
+  // Inputs
   // Actions
 
   // Sources
@@ -37,10 +38,15 @@ export class LoginComponent {
     takeUntilDestroyed(),
   );
 
-  // Selectors
-  private readonly _onRedirect: Signal<string | null> = toSignal(this._redirect$, {
-    initialValue: null,
-  });
-
   // State
+  // Selectors
+  // private readonly _onRedirect: Signal<string | null> = toSignal(this._redirect$, {
+  //   initialValue: null,
+  // });
+
+  // Outputs
+
+  constructor() {
+    this._redirect$.subscribe();
+  }
 }
