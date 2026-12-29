@@ -1,16 +1,23 @@
-import { ChangeDetectionStrategy, Component, computed, inject, Signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  InputSignal,
+  Signal,
+} from '@angular/core';
 import { outputFromObservable, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToggleButtonModule } from 'primeng/togglebutton';
-import { catchError, distinctUntilChanged, map, merge, of, scan, startWith, Subject } from 'rxjs';
+import { distinctUntilChanged, map, merge, scan, startWith, Subject } from 'rxjs';
 import { Difficulty } from '../../../model/book.model';
 import { FeatureState } from '../../../model/state.model';
-import { BookQuery, BookService } from '../../../services/book.service';
+import { BookQuery } from '../../../services/book.service';
 import { BookSearchComponent } from './book-search/book-search.component';
 
-interface TagsState extends FeatureState {
+export interface TagsState extends FeatureState {
   tags: string[];
 }
 
@@ -65,10 +72,10 @@ export const isSameQuery = (a: BookQuery, b: BookQuery): boolean =>
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookFiltersComponent {
-  private readonly _books = inject(BookService);
+  public readonly InitialFilters: BooksFilters = { query: '', difficulties: [], tags: [] };
 
-  private readonly InitialTags: TagsState = { tags: [], status: 'loading', error: null };
-  private readonly InitialFilters: BooksFilters = { query: '', difficulties: [], tags: [] };
+  // Inputs
+  public readonly tags: InputSignal<TagsState> = input.required<TagsState>();
 
   // Actions
   protected readonly search$ = new Subject<string>();
@@ -98,15 +105,6 @@ export class BookFiltersComponent {
     ).pipe(
       scan((filters, reduce) => reduce(filters), this.InitialFilters),
       startWith(this.InitialFilters),
-    ),
-    { requireSync: true },
-  );
-
-  protected readonly tags: Signal<TagsState> = toSignal(
-    this._books.getTags().pipe(
-      map((tags): TagsState => ({ tags, status: 'success', error: null })),
-      catchError(() => of<TagsState>({ tags: [], status: 'error', error: 'Could not load tags.' })),
-      startWith(this.InitialTags),
     ),
     { requireSync: true },
   );

@@ -10,16 +10,16 @@
     Filters:
   </span>
 
-  @let tags_ = tags();
-  @if (tags_.status === 'loading') {
+  @let _tags = tags();
+  @if (_tags.status === 'loading') {
     <span role="status" class="sr-only"> Loading tags... </span>
     @for (s of [].constructor(9); track $index) {
       <p-skeleton width="5rem" height="2.15rem" borderRadius="999px" aria-hidden="true" />
     }
-  } @else if (tags_.error; as error) {
+  } @else if (_tags.error; as error) {
     <span role="alert" class="text-sm text-red-600">{{ error }}</span>
   } @else {
-    @for (t of tags_.tags; track t) {
+    @for (t of _tags.tags; track t) {
       <p-togglebutton
         [onLabel]="t"
         [offLabel]="t"
