@@ -9,9 +9,7 @@ export const routes: Routes = [
   {
     path: 'register',
     loadComponent: () =>
-      import('./modules/components/register-form/register-form.component').then(
-        (m) => m.RegisterFormComponent,
-      ),
+      import('./modules/register/register.component').then((m) => m.RegisterComponent),
   },
   {
     path: 'home',
