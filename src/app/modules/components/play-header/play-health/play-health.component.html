@@ -1,0 +1,29 @@
+@if (health().status === 'success' && healthBar(); as health) {
+  <div class="mb-1 flex justify-between gap-2 text-xs font-semibold">
+    <span>Health</span>
+    <span class="text-right">
+      {{ health.current }} / {{ health.max }} ({{ health.percent.toFixed(0) }}%)
+    </span>
+  </div>
+
+  <div
+    class="h-2.5 overflow-hidden rounded-full bg-line"
+    role="progressbar"
+    aria-label="Health"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    [attr.aria-valuenow]="health.percent"
+    [attr.aria-valuetext]="health.current + ' of ' + health.max + ' health'"
+  >
+    <div
+      class="h-full rounded-full bg-green-600 transition-[width] duration-500 ease-out motion-reduce:transition-none"
+      [style.width.%]="health.percent"
+    ></div>
+  </div>
+} @else if (health().status === 'error') {
+  <div class="text-right text-xs" role="alert">
+    <span>{{ health().error ?? 'Could not load health.' }}</span>
+  </div>
+} @else {
+  <advbk-play-health-loading />
+}

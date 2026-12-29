@@ -1,0 +1,95 @@
+@let section_ = section();
+@if (section_; as section) {
+  <article
+    class="rounded-3xl border border-line bg-paper p-6 shadow-[0_6px_24px_rgb(59_42_32/0.08)] sm:p-10"
+    [attr.aria-busy]="loading()"
+  >
+    <h1 class="text-center text-2xl font-bold">
+      {{ section.title?.trim() || book().book?.title }}
+    </h1>
+
+    @if (choice().progress; as progress) {
+      @if (progress.consequences.length) {
+        <ul
+          class="mt-4 list-none space-y-1 p-0 text-center text-sm text-ink-muted"
+          aria-live="polite"
+        >
+          @for (consequence of progress.consequences; track consequence.id) {
+            <li>{{ consequence.text }}</li>
+          }
+        </ul>
+      }
+    }
+    <p class="mt-6 leading-relaxed whitespace-pre-line">{{ section.text }}</p>
+
+    @if (error(); as error) {
+      <p-message class="mt-6 block" severity="error" role="alert">
+        {{ error }}
+      </p-message>
+    }
+
+    <span role="status" class="sr-only">
+      @if (loading()) {
+        Loading adventure...
+      }
+    </span>
+
+    @if (gameOver()) {
+      <div class="mt-8 border-t border-line pt-6" role="status">
+        <p class="font-semibold">Game over. You have run out of health.</p>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button pButton type="button" [disabled]="loading()" (click)="restart.emit()">
+            {{ loading() ? 'Restarting...' : 'Restart Quest' }}
+          </button>
+          <a pButton routerLink="/home">Back to Library</a>
+        </div>
+      </div>
+    } @else if (section.type === 'END') {
+      <div class="mt-8 border-t border-line pt-6">
+        <p class="font-semibold">You have reached an ending.</p>
+        <a pButton routerLink="/home" class="mt-4">Back to Library</a>
+      </div>
+    } @else {
+      <div class="mt-8 border-t border-line pt-6">
+        <h2 class="mb-3 text-lg font-semibold">What do you choose?</h2>
+
+        <ol class="m-0 list-none space-y-3 p-0">
+          @for (option of section.options; track option.id; let number = $index) {
+            <li>
+              <button
+                type="button"
+                class="flex w-full items-start gap-3 rounded-xl border border-line bg-parchment p-4 text-left transition-colors enabled:cursor-pointer enabled:hover:border-gold-500 enabled:hover:bg-sand disabled:cursor-wait disabled:opacity-70"
+                [disabled]="loading()"
+                (click)="choiceChange.emit(option.id)"
+              >
+                <span
+                  class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white"
+                >
+                  {{ number + 1 }}
+                </span>
+
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span>{{ option.description }}</span>
+                  @for (consequence of option.consequences; track consequence.id) {
+                    <p-tag
+                      [severity]="consequence.type === 'LOSE_HEALTH' ? 'danger' : 'success'"
+                      [value]="
+                        (consequence.type === 'LOSE_HEALTH' ? '-' : '+') +
+                        consequence.value +
+                        ' health'
+                      "
+                    />
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ol>
+      </div>
+    }
+  </article>
+} @else if (loading()) {
+  <advbk-play-section-loading />
+} @else if (error(); as error) {
+  <p-message severity="error" role="alert">{{ error }}</p-message>
+}

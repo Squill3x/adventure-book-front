@@ -1,39 +1,39 @@
-import { ChangeDetectionStrategy, Component, computed, inject, Signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, ParamMap, RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap } from '@angular/router';
 import {
   catchError,
-  combineLatest,
   distinctUntilChanged,
   exhaustMap,
   map,
   merge,
   Observable,
   of,
+  shareReplay,
   startWith,
   Subject,
   switchMap,
+  withLatestFrom,
 } from 'rxjs';
-
-import { ButtonDirective } from 'primeng/button';
-import { MessageModule } from 'primeng/message';
-import { SkeletonModule } from 'primeng/skeleton';
-import { TagModule } from 'primeng/tag';
 
 import { Book, BookHealthResponse, UserBookSectionResponse } from '../../model/book.model';
 import { BookService } from '../../services/book.service';
+import { PlayHeaderComponent } from '../components/play-header/play-header.component';
+import { PlaySectionComponent } from '../components/play-section/play-section.component';
+import { FeatureState } from '../../model/state.model';
 
-interface PlayState {
-  loading: boolean;
+export interface BookState extends FeatureState {
   book: Book | null;
-  progress: UserBookSectionResponse | null;
-  error: string | null;
-  health: HealthState;
 }
 
-type HealthState =
-  { status: 'loading' } | { status: 'error' } | { status: 'success'; data: BookHealthResponse };
-type ChoiceState = Omit<PlayState, 'health'>;
+export interface ChoiceState extends FeatureState {
+  progress: UserBookSectionResponse | null;
+}
+
+export type HealthState =
+  | (FeatureState & { status: 'loading' })
+  | (FeatureState & { status: 'error'; error: string })
+  | (FeatureState & { status: 'success'; data: BookHealthResponse });
 
 const BOOK_ERROR = 'Could not load this adventure. Please return to the library and try again.';
 const SECTION_ERROR = 'Could not load the next section. Please try that choice again.';
@@ -42,7 +42,7 @@ const HEALTH_ERROR = 'Could not load health. Please try again.';
 
 @Component({
   selector: 'advbk-play',
-  imports: [RouterLink, ButtonDirective, MessageModule, SkeletonModule, TagModule],
+  imports: [PlayHeaderComponent, PlaySectionComponent],
   templateUrl: './play.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -50,127 +50,142 @@ export class PlayComponent {
   private readonly _route: ActivatedRoute = inject(ActivatedRoute);
   private readonly _books: BookService = inject(BookService);
 
-  private readonly InitialHealth: HealthState = { status: 'loading' };
+  private readonly InitialHealth: HealthState = { status: 'loading', error: null };
 
-  private readonly InitialPlay: PlayState = {
-    loading: true,
+  private readonly InitialBook: BookState = {
+    status: 'loading',
     book: null,
-    progress: null,
     error: null,
-    health: this.InitialHealth,
   };
 
+  private readonly InitialChoice: ChoiceState = {
+    status: 'success',
+    progress: null,
+    error: null,
+  };
+
+  // Inputs
+
   // Actions
-  protected readonly choose$: Subject<number> = new Subject<number>();
+  protected readonly choice$: Subject<number> = new Subject<number>();
   protected readonly restart$: Subject<void> = new Subject<void>();
-  // protected readonly retryHealth$: Subject<void> = new Subject<void>();
+  private readonly _reloadBook$: Subject<string> = new Subject<string>();
 
   // Sources
-  private readonly _play$: Observable<PlayState> = this._route.paramMap.pipe(
+  private readonly _id$: Observable<string | null> = this._route.paramMap.pipe(
     map((params: ParamMap): string | null => params.get('id')),
     distinctUntilChanged(),
-    switchMap((id: string | null): Observable<PlayState> => {
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  private readonly _book$: Observable<BookState> = merge(this._id$, this._reloadBook$).pipe(
+    switchMap((id: string | null): Observable<BookState> => {
       if (!id) {
-        return of({ ...this.InitialPlay, loading: false, error: BOOK_ERROR });
+        return of({ ...this.InitialBook, status: 'error', error: BOOK_ERROR });
       }
 
       return this._books.getBook(id).pipe(
-        switchMap((book: Book): Observable<PlayState> => {
-          let currentBook = book;
-          let progress: UserBookSectionResponse | null = null;
+        map((book: Book): BookState => ({ status: 'success', book, error: null })),
+        catchError((): Observable<BookState> =>
+          of({ ...this.InitialBook, status: 'error', error: BOOK_ERROR }),
+        ),
+        startWith(this.InitialBook),
+      );
+    }),
+    takeUntilDestroyed(),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
 
-          const choices$ = merge(
-            this.choose$.pipe(map((optionId) => ({ type: 'choice' as const, optionId }))),
-            this.restart$.pipe(map(() => ({ type: 'restart' as const }))),
-          ).pipe(
-            exhaustMap((action): Observable<ChoiceState> => {
-              if (action.type === 'restart') {
-                return this._books.chooseOption(book.id, 'restart', -1).pipe(
-                  switchMap(() => this._books.getBook(book.id)),
-                  map((restartedBook: Book): ChoiceState => {
-                    currentBook = restartedBook;
-                    progress = null;
-                    // this.retryHealth$.next();
-                    return { loading: false, book: currentBook, progress, error: null };
-                  }),
-                  catchError((): Observable<ChoiceState> =>
-                    of({ loading: false, book: currentBook, progress, error: RESTART_ERROR }),
-                  ),
-                  startWith<ChoiceState>({
-                    loading: true,
-                    book: currentBook,
-                    progress,
-                    error: null,
-                  }),
-                );
+  private readonly _choice$: Observable<ChoiceState> = this._id$.pipe(
+    switchMap((bookId: string | null): Observable<ChoiceState> => {
+      let progress: UserBookSectionResponse | null = null;
+
+      return merge(
+        this.choice$.pipe(map((optionId) => ({ type: 'choice' as const, optionId }))),
+        this.restart$.pipe(map(() => ({ type: 'restart' as const }))),
+      ).pipe(
+        withLatestFrom(this._book$),
+        exhaustMap(([action, bookState]): Observable<ChoiceState> => {
+          if (action.type === 'restart') {
+            return this._books.chooseOption(bookId ?? '', 'restart', -1).pipe(
+              map((): ChoiceState => {
+                progress = null;
+                if (bookId) {
+                  this._reloadBook$.next(bookId);
+                }
+                return { status: 'success', progress, error: null };
+              }),
+              catchError((): Observable<ChoiceState> =>
+                of({ status: 'error', progress, error: RESTART_ERROR }),
+              ),
+              startWith<ChoiceState>({
+                status: 'loading',
+                progress,
+                error: null,
+              }),
+            );
+          }
+
+          if (bookState.status !== 'success' || !bookState.book) {
+            return of({ status: 'loading', progress, error: null });
+          }
+
+          const section = progress?.section ?? bookState.book.begin;
+          return this._books.chooseOption(bookState.book.id, section.id, action.optionId).pipe(
+            map((response: UserBookSectionResponse): ChoiceState => {
+              if (!Number.isFinite(response.health)) {
+                throw new Error('Invalid health returned for the selected choice');
               }
-
-              const section = progress?.section ?? currentBook.begin;
-
-              return this._books.chooseOption(currentBook.id, section.id, action.optionId).pipe(
-                map((response: UserBookSectionResponse): ChoiceState => {
-                  if (!Number.isFinite(response.health)) {
-                    throw new Error('Invalid health returned for the selected choice');
-                  }
-
-                  progress = response;
-                  return { loading: false, book: currentBook, progress, error: null };
-                }),
-                catchError((): Observable<ChoiceState> =>
-                  of({ loading: false, book: currentBook, progress, error: SECTION_ERROR }),
-                ),
-                startWith<ChoiceState>({ loading: true, book: currentBook, progress, error: null }),
-              );
+              progress = response;
+              return { status: 'success', progress, error: null };
             }),
-            startWith<ChoiceState>({ loading: false, book, progress, error: null }),
-          );
-
-          const health$ = this._books.getHealth(book.id).pipe(
-            map((data: BookHealthResponse): HealthState => {
-              if (
-                !Number.isFinite(data.health) ||
-                !Number.isFinite(data.maxHealth) ||
-                data.maxHealth <= 0
-              ) {
-                throw new Error('Invalid health returned for the adventure');
-              }
-              return { status: 'success', data };
-            }),
-            catchError((): Observable<HealthState> => of({ status: 'error', error: HEALTH_ERROR })),
-            startWith<HealthState>(this.InitialHealth),
-          );
-
-          return combineLatest([choices$, health$]).pipe(
-            map(([play, health]): PlayState => ({
-              ...play,
-              health,
-            })),
+            catchError((): Observable<ChoiceState> =>
+              of({ status: 'error', progress, error: SECTION_ERROR }),
+            ),
+            startWith<ChoiceState>({ status: 'loading', progress, error: null }),
           );
         }),
-        catchError((): Observable<PlayState> =>
-          of({ ...this.InitialPlay, loading: false, error: BOOK_ERROR }),
-        ),
-        startWith(this.InitialPlay),
+        startWith(this.InitialChoice),
       );
     }),
     takeUntilDestroyed(),
   );
 
-  // Selectors
+  private readonly _health$: Observable<HealthState> = this._id$.pipe(
+    switchMap((id: string | null): Observable<HealthState> => {
+      if (!id) {
+        return of({ status: 'error', error: HEALTH_ERROR });
+      }
+
+      return this._books.getHealth(id).pipe(
+        map((data: BookHealthResponse): HealthState => {
+          if (
+            !Number.isFinite(data.health) ||
+            !Number.isFinite(data.maxHealth) ||
+            data.maxHealth <= 0
+          ) {
+            throw new Error('Invalid health returned for the adventure');
+          }
+          return { status: 'success', error: null, data };
+        }),
+        catchError((): Observable<HealthState> => of({ status: 'error', error: HEALTH_ERROR })),
+        startWith<HealthState>(this.InitialHealth),
+      );
+    }),
+    takeUntilDestroyed(),
+  );
 
   // State
-  protected readonly state: Signal<PlayState> = toSignal(this._play$, {
-    initialValue: this.InitialPlay,
+  protected readonly book: Signal<BookState> = toSignal(this._book$, {
+    initialValue: this.InitialBook,
+  });
+  protected readonly choice: Signal<ChoiceState> = toSignal(this._choice$, {
+    initialValue: this.InitialChoice,
+  });
+  protected readonly health: Signal<HealthState> = toSignal(this._health$, {
+    initialValue: this.InitialHealth,
   });
 
-  protected readonly healthBar = computed(() => {
-    const play = this.state();
-    if (play.health.status !== 'success') {
-      return null;
-    }
-
-    const current = play.progress?.health ?? play.health.data.health;
-    const max = play.health.data.maxHealth;
-    return { current, max, percent: Math.min(100, Math.max(0, (current / max) * 100)) };
-  });
+  // Selectors
+  // Outputs
 }
