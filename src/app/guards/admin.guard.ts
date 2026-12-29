@@ -1,10 +1,10 @@
 import { inject } from '@angular/core';
-import { Router, UrlTree } from '@angular/router';
-import { Observable, catchError, map, of } from 'rxjs';
+import { CanActivateFn, Router } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
 
 import { UserService } from '../services/user.service';
 
-export const adminGuard: () => Observable<boolean | UrlTree> = () => {
+export const adminGuard: CanActivateFn = () => {
   const router = inject(Router);
   const user = inject(UserService);
 
