@@ -6,6 +6,7 @@ import { PlayHealthLoadingComponent } from '../play-health/play-health-loading/p
   selector: 'advbk-play-header-loading',
   imports: [SkeletonModule, PlayHealthLoadingComponent],
   templateUrl: './play-header-loading.component.html',
+  host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlayHeaderLoadingComponent {
