@@ -8,7 +8,7 @@ import { catchError, distinctUntilChanged, map, merge, of, scan, startWith, Subj
 import { Difficulty } from '../../../model/book.model';
 import { FeatureState } from '../../../model/state.model';
 import { BookQuery, BookService } from '../../../services/book.service';
-import { BookSearchComponent } from '../book-search/book-search.component';
+import { BookSearchComponent } from './book-search/book-search.component';
 
 interface TagsState extends FeatureState {
   tags: string[];
@@ -102,7 +102,7 @@ export class BookFiltersComponent {
     { requireSync: true },
   );
 
-  protected readonly tagsState: Signal<TagsState> = toSignal(
+  protected readonly tags: Signal<TagsState> = toSignal(
     this._books.getTags().pipe(
       map((tags): TagsState => ({ tags, status: 'success', error: null })),
       catchError(() => of<TagsState>({ tags: [], status: 'error', error: 'Could not load tags.' })),
