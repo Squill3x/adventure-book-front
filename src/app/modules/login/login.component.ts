@@ -30,8 +30,9 @@ export class LoginComponent {
   private readonly _redirect$: Observable<string> = toObservable(this.auth.state).pipe(
     filter((state: AuthState): boolean => state.session !== null),
     withLatestFrom(this._route.queryParamMap),
-    map(([state, params]: [AuthState, ParamMap]): string => {
-      console.log('Redirecting with state:', state, 'and params:', params);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    map(([_, params]: [AuthState, ParamMap]): string => {
+      // console.log('Redirecting with state:', state, 'and params:', params);
       return params.get('returnUrl') ?? '/home';
     }),
     tap((url: string): void => {
