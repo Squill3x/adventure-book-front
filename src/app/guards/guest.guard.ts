@@ -1,6 +1,5 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { of } from 'rxjs';
 
 import { AuthService } from '../services/auth.service';
 
@@ -15,5 +14,6 @@ export const guestGuard: CanActivateFn = () => {
   if (router.navigated) {
     return false;
   }
-  return of(router.parseUrl('/'));
+  console.log('Navigating to /home');
+  return router.parseUrl('/home');
 };
