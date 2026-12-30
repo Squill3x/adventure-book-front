@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { filter, map, Observable, tap, withLatestFrom } from 'rxjs';
+import { filter, Observable, tap } from 'rxjs';
 
 import { CardModule } from 'primeng/card';
 import { MessageModule } from 'primeng/message';
@@ -21,22 +21,15 @@ import { LoginFormComponent } from '../components/login-form/login-form.componen
 export class LoginComponent {
   public readonly auth: AuthService = inject(AuthService);
   private readonly _router: Router = inject(Router);
-  private readonly _route: ActivatedRoute = inject(ActivatedRoute);
 
   // Inputs
   // Actions
 
   // Sources
-  private readonly _redirect$: Observable<string> = toObservable(this.auth.state).pipe(
+  private readonly _redirect$: Observable<AuthState> = toObservable(this.auth.state).pipe(
     filter((state: AuthState): boolean => state.session !== null),
-    withLatestFrom(this._route.queryParamMap),
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    map(([_, params]: [AuthState, ParamMap]): string => {
-      // console.log('Redirecting with state:', state, 'and params:', params);
-      return params.get('returnUrl') ?? '/home';
-    }),
-    tap((url: string): void => {
-      this._router.navigateByUrl(url);
+    tap((): void => {
+      this._router.navigateByUrl('/home');
     }),
     takeUntilDestroyed(),
   );
