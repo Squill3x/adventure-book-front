@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, Signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
@@ -19,11 +19,9 @@ import {
   withLatestFrom,
 } from 'rxjs';
 
-import { MessageModule } from 'primeng/message';
-import { SkeletonModule } from 'primeng/skeleton';
-
 import { BookSummary } from '../../model/book.model';
 import { BookQuery, BookService } from '../../services/book.service';
+import { BookCountComponent } from '../components/book-count/book-count.component';
 import {
   BookCardListComponent,
   BooksState,
@@ -34,10 +32,6 @@ import {
   isSameQuery,
 } from '../components/book-filters/book-filters.component';
 import { FeatureState } from '../../model/state.model';
-
-export interface LibraryState extends FeatureState {
-  count: number;
-}
 
 export interface RestartState extends FeatureState {
   bookId: string;
@@ -52,7 +46,7 @@ const NAVIGATION_ERROR =
 
 @Component({
   selector: 'advbk-home',
-  imports: [SkeletonModule, MessageModule, BookFiltersComponent, BookCardListComponent],
+  imports: [BookCountComponent, BookFiltersComponent, BookCardListComponent],
   templateUrl: './home.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -75,10 +69,10 @@ export class HomeComponent {
   // Inputs
   // Actions
   protected readonly restart$ = new Subject<BookSummary>();
-  protected readonly query = new Subject<BookQuery>(); // { query: '', difficulties: [], tags: [] }
+  protected readonly query$ = new Subject<BookQuery>(); // { query: '', difficulties: [], tags: [] }
 
   // Sources
-  private readonly _query$ = this.query.pipe(
+  private readonly _query$ = this.query$.pipe(
     // toObservable(this.query)
     shareReplay({ bufferSize: 1, refCount: true }),
   );
@@ -166,13 +160,6 @@ export class HomeComponent {
   protected readonly restart: Signal<RestartState | null> = toSignal(this._restart$, {
     initialValue: null,
   });
-
-  // Selectors
-  protected readonly library = computed((): LibraryState => ({
-    count: this.books().books.length,
-    status: this.books().status,
-    error: this.books().error,
-  }));
 
   // Outputs
 }

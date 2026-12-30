@@ -36,7 +36,7 @@ export interface BooksState extends FeatureState {
 })
 export class BookCardListComponent {
   // Inputs
-  public readonly state: InputSignal<BooksState> = input.required<BooksState>();
+  public readonly books: InputSignal<BooksState> = input.required<BooksState>();
   public readonly restart: InputSignal<RestartState | null> = input<RestartState | null>(null);
 
   // Actions
@@ -47,7 +47,7 @@ export class BookCardListComponent {
 
   // Selectors
   protected readonly cards: Signal<BookCard[]> = computed(() =>
-    this.state().books.map((book: BookSummary): BookCard => ({
+    this.books().books.map((book: BookSummary): BookCard => ({
       book,
       difficulty: DIFFICULTY_OPTIONS.find((option) => option.value === book.difficulty)!,
     })),

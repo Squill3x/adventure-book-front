@@ -1,0 +1,14 @@
+@if (books().status === 'loading') {
+  <advbk-book-count-loading />
+} @else if (books().status === 'error' && books().error; as message) {
+  <div class="mt-4 flex min-h-6 items-center justify-center" role="alert">
+    <p-message severity="error" size="small">
+      {{ message }}
+    </p-message>
+  </div>
+} @else {
+  <p class="mt-4 min-h-6 text-gold-300">
+    <i class="pi pi-book" aria-hidden="true"> </i>
+    {{ books().books.length }} Epic Adventures Available
+  </p>
+}

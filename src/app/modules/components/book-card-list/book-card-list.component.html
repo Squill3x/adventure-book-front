@@ -8,11 +8,11 @@
 <div
   class="grid min-h-80 w-full auto-rows-[minmax(20rem,auto)] grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] content-start gap-6"
 >
-  @if (state().status === 'loading') {
+  @if (books().status === 'loading') {
     @for (s of [].constructor(3); track $index) {
       <p-skeleton height="20rem" borderRadius="1.25rem" />
     }
-  } @else if (state().error; as message) {
+  } @else if (books().error; as message) {
     <p-message class="col-span-full" severity="error" role="alert">{{ message }}</p-message>
   } @else {
     @for (card of cards(); track card.book.id) {

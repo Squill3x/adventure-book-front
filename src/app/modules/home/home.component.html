@@ -12,24 +12,7 @@
     ancient mysteries, and become the hero of your own story.
   </p>
 
-  @if (library().status === 'loading') {
-    <div
-      class="mt-4 flex min-h-6 items-center justify-center gap-2"
-      role="status"
-      aria-label="Loading adventures"
-    >
-      <p-skeleton width="15rem" height="1.25rem" borderRadius="0.5rem" />
-    </div>
-  } @else if (library().status === 'error' && library().error; as message) {
-    <p class="mt-4 min-h-6 text-sm text-red-600" role="alert">
-      {{ message }}
-    </p>
-  } @else {
-    <p class="mt-4 min-h-6 text-gold-300">
-      <i class="pi pi-book" aria-hidden="true"> </i>
-      {{ library().count }} Epic Adventures Available
-    </p>
-  }
+  <advbk-book-count [books]="books()" />
 </header>
 
 <section class="mx-auto flex max-w-6xl flex-col items-center px-4 pt-8 pb-10">
@@ -42,9 +25,9 @@
     paths and multiple endings based on your choices.
   </p>
 
-  <advbk-book-filters [tags]="tags()" (queryChange)="query.next($event)" />
+  <advbk-book-filters [tags]="tags()" (queryChange)="query$.next($event)" />
   <advbk-book-card-list
-    [state]="books()"
+    [books]="books()"
     [restart]="restart()"
     (restartChange)="restart$.next($event)"
   />
