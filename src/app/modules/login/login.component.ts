@@ -27,7 +27,9 @@ export class LoginComponent {
 
   // Sources
   private readonly _redirect$: Observable<AuthState> = toObservable(this.auth.state).pipe(
-    filter((state: AuthState): boolean => state.session !== null),
+    filter(
+      (state: AuthState): boolean => state.status === 'success' && state.session !== undefined,
+    ),
     tap((): void => {
       this._router.navigateByUrl('/home');
     }),

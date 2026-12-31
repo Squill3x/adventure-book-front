@@ -15,7 +15,7 @@
         <p class="mt-2 text-base text-ink-muted">Create your Adventure Book account</p>
       </header>
 
-      <advbk-register-form [state]="registration()" (submitted)="register$.next($event)" />
+      <advbk-register-form [register]="registration()" (submitted)="register$.next($event)" />
 
       <p class="mt-4 text-center text-sm text-ink-muted">
         Already have an account?

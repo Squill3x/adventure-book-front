@@ -28,13 +28,14 @@ const reduce = (state: AuthState, event: AuthEvent): AuthState => {
   if (event === null) {
     return state;
   }
+
   switch (event.type) {
     case 'login-start':
-      return { ...state, status: 'loading', error: null };
+      return { status: 'loading' };
     case 'login-success':
-      return { status: 'success', error: null, session: event.session };
+      return { status: 'success', session: event.session };
     case 'login-failure':
-      return { status: 'error', error: event.error, session: null };
+      return { status: 'error', error: event.error };
     case 'logout':
       return InitialAuthState;
   }
@@ -75,10 +76,9 @@ export class AuthService {
 
   private readonly SESSION_KEY: string = 'advbk.auth.session';
 
-  // Initial state
   private readonly _initialState: AuthState = ((): AuthState => {
     const stored: AuthSession | null = this._storage.get(this.SESSION_KEY, null);
-    return { ...InitialAuthState, session: isValid(stored) ? stored : null };
+    return isValid(stored) ? { status: 'success', session: stored } : InitialAuthState;
   })();
 
   // Actions
@@ -107,11 +107,11 @@ export class AuthService {
     map((): AuthEvent => ({ type: 'logout' })),
   );
 
-  // Selectors
-
   // State
   public readonly state: Signal<AuthState> = toSignal(
     merge(this._login$, this._logout$).pipe(scan(reduce, this._initialState)),
     { initialValue: this._initialState },
   );
+
+  // Selectors
 }

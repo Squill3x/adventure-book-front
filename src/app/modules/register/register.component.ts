@@ -23,17 +23,24 @@ import { CreateUser } from '../../model/user.model';
 import { AuthService } from '../../services/auth.service';
 import { UserService } from '../../services/user.service';
 import { RegisterFormComponent } from '../components/register-form/register-form.component';
-import { FeatureState } from '../../model/state.model';
+import { Fields, State } from '../../model/state.model';
 
 export interface FieldError {
   field: string;
   message: string;
 }
 
-export interface RegistrationState extends FeatureState {
-  accountCreated: boolean;
-  fieldErrors: FieldError[];
-}
+export type RegistrationState = State<
+  Fields<{
+    success: { readonly accountCreated: boolean };
+    loading: object;
+    error: {
+      readonly accountCreated: boolean;
+      readonly fieldErrors: FieldError[];
+      readonly error: string;
+    };
+  }>
+>;
 
 const CREATE_ERROR = 'We could not create your account. Please try again.';
 const SIGN_IN_ERROR = 'Your account was created, but sign-in failed. Please sign in.';
@@ -95,8 +102,6 @@ export class RegisterComponent {
   private readonly InitialRegistration: RegistrationState = {
     status: 'success',
     accountCreated: false,
-    error: null,
-    fieldErrors: [],
   };
 
   // Inputs
@@ -105,7 +110,7 @@ export class RegisterComponent {
   protected readonly register$: Subject<CreateUser> = new Subject<CreateUser>();
 
   // Sources
-  private readonly _authState$: Observable<AuthState> = toObservable(this._auth.state);
+  private readonly _auth$: Observable<AuthState> = toObservable(this._auth.state);
 
   private readonly _registration$: Observable<RegistrationState> = this.register$.pipe(
     exhaustMap((credentials: CreateUser): Observable<RegistrationState> =>
@@ -114,25 +119,20 @@ export class RegisterComponent {
           concat(
             of<RegistrationState>({
               status: 'loading',
-              accountCreated: false,
-              error: null,
-              fieldErrors: [],
             }),
             defer((): Observable<RegistrationState> => {
               this._auth.login$.next(credentials);
-              return this._authState$.pipe(
+              return this._auth$.pipe(
                 filter(
                   (state: AuthState): boolean =>
                     state === this._auth.state() && state.status !== 'loading',
                 ),
                 take(1),
                 map((state: AuthState): RegistrationState =>
-                  state.session
+                  state.status === 'success' && state.session !== undefined
                     ? {
                         status: 'success',
                         accountCreated: true,
-                        error: null,
-                        fieldErrors: [],
                       }
                     : {
                         status: 'error',
@@ -161,9 +161,6 @@ export class RegisterComponent {
         }),
         startWith<RegistrationState>({
           status: 'loading',
-          accountCreated: false,
-          error: null,
-          fieldErrors: [],
         }),
       ),
     ),

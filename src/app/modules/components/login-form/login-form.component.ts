@@ -18,8 +18,7 @@ import { InputPasswordModule } from 'primeng/inputpassword';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 
-import { TokenRequest, LoginFormGroup } from '../../../model/auth.model';
-import { FeatureState } from '../../../model/state.model';
+import { AuthState, TokenRequest, LoginFormGroup } from '../../../model/auth.model';
 import { ModelFormGroup } from '../../../model/form.model';
 
 @Component({
@@ -51,6 +50,9 @@ export class LoginFormComponent {
     }),
   });
 
+  // Inputs
+  public readonly auth: InputSignal<AuthState> = input.required<AuthState>();
+
   // Actions
   protected readonly submit$: Subject<void> = new Subject<void>();
 
@@ -62,7 +64,6 @@ export class LoginFormComponent {
   );
 
   // State
-  public readonly state: InputSignal<FeatureState> = input.required<FeatureState>();
   public readonly hidePassword: WritableSignal<boolean> = signal<boolean>(true);
 
   // Selectors

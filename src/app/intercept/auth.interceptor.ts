@@ -5,9 +5,10 @@ import { AuthService } from '../services/auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth: AuthService = inject(AuthService);
-  const session = auth.state().session;
+  const state = auth.state();
+  const session = state.status === 'success' ? state.session : undefined;
 
-  if (session !== null) {
+  if (session) {
     req = req.clone({
       setHeaders: {
         Authorization: `${session.tokenType} ${session.accessToken}`,

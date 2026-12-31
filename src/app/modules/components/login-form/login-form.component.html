@@ -1,4 +1,5 @@
-@let loading = state().status === 'loading';
+@let _auth = auth();
+@let loading = _auth.status === 'loading';
 
 <span role="status" class="sr-only">
   @if (loading) {
@@ -13,9 +14,9 @@
   novalidate
 >
   <div role="alert" class="mb-2 min-h-7">
-    @if (state().error; as message) {
+    @if (_auth.status === 'error') {
       <p-message severity="error" size="small">
-        {{ message }}
+        {{ _auth.error }}
       </p-message>
     }
   </div>

@@ -1,4 +1,4 @@
-import { FeatureState } from './state.model';
+import { Fields, State } from './state.model';
 
 export interface TokenRequest {
   username: string;
@@ -21,14 +21,16 @@ export interface AuthSession {
   expiresAt: number; // epoch ms
 }
 
-export interface AuthState extends FeatureState {
-  readonly session: AuthSession | null;
-}
+export type AuthState = State<
+  Fields<{
+    success: { readonly session?: AuthSession };
+    loading: object;
+    error: { readonly error: string };
+  }>
+>;
 
 export const InitialAuthState: AuthState = {
   status: 'success',
-  error: null,
-  session: null,
 };
 
 export type AuthEvent =

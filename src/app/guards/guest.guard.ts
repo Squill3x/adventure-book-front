@@ -8,7 +8,8 @@ export const guestGuard: CanActivateFn = () => {
   const router = inject(Router);
   const location = inject(Location);
   const auth = inject(AuthService);
-  const session = auth.state().session;
+  const state = auth.state();
+  const session = state.status === 'success' ? state.session : undefined;
 
   if (!session) {
     return true;

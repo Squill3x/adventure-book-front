@@ -1,5 +1,6 @@
-@let loading = state().status === 'loading';
-@let accountCreated = state().accountCreated;
+@let loading = register().status === 'loading';
+@let state = register();
+@let accountCreated = state.status !== 'loading' && state.accountCreated;
 @let confirmationInvalid =
   form.controls.confirmPassword.touched &&
   (form.controls.confirmPassword.invalid || form.hasError('passwordMismatch'));
@@ -17,8 +18,8 @@
   novalidate
 >
   <div role="alert" class="mb-2 min-h-7">
-    @if (state().error; as message) {
-      <p-message severity="error" size="small">{{ message }}</p-message>
+    @if (state.status === 'error') {
+      <p-message severity="error" size="small">{{ state.error }}</p-message>
     }
   </div>
 

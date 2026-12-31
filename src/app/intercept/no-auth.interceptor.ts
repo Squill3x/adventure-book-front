@@ -11,7 +11,6 @@ import { catchError, throwError } from 'rxjs';
 
 import { AuthService } from '../services/auth.service';
 import { InterceptName, RouteState } from '../model/route.model';
-import { AuthSession } from '../model/auth.model';
 
 export const noAuthInterceptor: HttpInterceptorFn = (
   req: HttpRequest<unknown>,
@@ -20,7 +19,8 @@ export const noAuthInterceptor: HttpInterceptorFn = (
   const auth: AuthService = inject(AuthService);
   const router: Router = inject(Router);
   const data: Partial<RouteState> = router.currentNavigation()?.extras?.info || {};
-  const session: AuthSession | null = auth.state().session;
+  const state = auth.state();
+  const session = state.status === 'success' ? state.session : undefined;
 
   if (data.disable?.includes(InterceptName.noAuthInterceptor)) {
     console.debug('noAuthInterceptor', 'disabled');

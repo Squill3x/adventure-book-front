@@ -74,7 +74,7 @@ export class RegisterFormComponent {
   );
 
   // Inputs
-  public readonly state = input.required<RegistrationState>();
+  public readonly register = input.required<RegistrationState>();
 
   // Actions
   public readonly submit$: Subject<void> = new Subject<void>();
@@ -95,8 +95,12 @@ export class RegisterFormComponent {
   public readonly submitted = outputFromObservable<CreateUser>(this._validSubmit$);
 
   protected serverErrors(field: 'username' | 'password'): string[] {
-    return this.state()
-      .fieldErrors.filter((error: FieldError): boolean => error.field === field)
+    const state = this.register();
+    if (state.status !== 'error') {
+      return [];
+    }
+    return state.fieldErrors
+      .filter((error: FieldError): boolean => error.field === field)
       .map((error: FieldError): string => error.message);
   }
 }
