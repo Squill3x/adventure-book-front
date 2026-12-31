@@ -20,20 +20,32 @@ import { Book, BookHealthResponse, UserBookSectionResponse } from '../../model/b
 import { BookService } from '../../services/book.service';
 import { PlayHeaderComponent } from '../components/play-header/play-header.component';
 import { PlaySectionComponent } from '../components/play-section/play-section.component';
-import { FeatureState } from '../../model/state.model';
+import { Fields, State } from '../../model/state.model';
 
-export interface BookState extends FeatureState {
-  book: Book | null;
-}
+export type BookState = State<
+  Fields<{
+    success: { readonly book: Book };
+    loading: object;
+    error: { readonly error: string };
+  }>
+>;
 
-export interface ChoiceState extends FeatureState {
-  progress: UserBookSectionResponse | null;
-}
+export type ChoiceState = State<
+  Fields<{
+    idle: object;
+    loading: { readonly progress?: UserBookSectionResponse };
+    success: { readonly progress?: UserBookSectionResponse };
+    error: { readonly progress?: UserBookSectionResponse; readonly error: string };
+  }>
+>;
 
-export type HealthState =
-  | (FeatureState & { status: 'loading' })
-  | (FeatureState & { status: 'error'; error: string })
-  | (FeatureState & { status: 'success'; data: BookHealthResponse });
+export type HealthState = State<
+  Fields<{
+    success: { readonly data: BookHealthResponse };
+    loading: object;
+    error: { readonly error: string };
+  }>
+>;
 
 const BOOK_ERROR = 'Could not load this adventure. Please return to the library and try again.';
 const SECTION_ERROR = 'Could not load the next section. Please try that choice again.';
@@ -50,18 +62,14 @@ export class PlayComponent {
   private readonly _route: ActivatedRoute = inject(ActivatedRoute);
   private readonly _books: BookService = inject(BookService);
 
-  private readonly InitialHealth: HealthState = { status: 'loading', error: null };
+  private readonly InitialHealth: HealthState = { status: 'loading' };
 
   private readonly InitialBook: BookState = {
     status: 'loading',
-    book: null,
-    error: null,
   };
 
   private readonly InitialChoice: ChoiceState = {
-    status: 'success',
-    progress: null,
-    error: null,
+    status: 'idle',
   };
 
   // Inputs
@@ -81,14 +89,12 @@ export class PlayComponent {
   private readonly _book$: Observable<BookState> = merge(this._id$, this._reloadBook$).pipe(
     switchMap((id: string | null): Observable<BookState> => {
       if (!id) {
-        return of({ ...this.InitialBook, status: 'error', error: BOOK_ERROR });
+        return of({ status: 'error', error: BOOK_ERROR });
       }
 
       return this._books.getBook(id).pipe(
-        map((book: Book): BookState => ({ status: 'success', book, error: null })),
-        catchError((): Observable<BookState> =>
-          of({ ...this.InitialBook, status: 'error', error: BOOK_ERROR }),
-        ),
+        map((book: Book): BookState => ({ status: 'success', book })),
+        catchError((): Observable<BookState> => of({ status: 'error', error: BOOK_ERROR })),
         startWith(this.InitialBook),
       );
     }),
@@ -98,7 +104,7 @@ export class PlayComponent {
 
   private readonly _choice$: Observable<ChoiceState> = this._id$.pipe(
     switchMap((bookId: string | null): Observable<ChoiceState> => {
-      let progress: UserBookSectionResponse | null = null;
+      let progress: UserBookSectionResponse | undefined;
 
       return merge(
         this.choice$.pipe(map((optionId) => ({ type: 'choice' as const, optionId }))),
@@ -109,25 +115,31 @@ export class PlayComponent {
           if (action.type === 'restart') {
             return this._books.chooseOption(bookId ?? '', 'restart', -1).pipe(
               map((): ChoiceState => {
-                progress = null;
+                progress = undefined;
                 if (bookId) {
                   this._reloadBook$.next(bookId);
                 }
-                return { status: 'success', progress, error: null };
+                return { status: 'success' };
               }),
               catchError((): Observable<ChoiceState> =>
-                of({ status: 'error', progress, error: RESTART_ERROR }),
+                of({
+                  status: 'error',
+                  ...(progress ? { progress } : {}),
+                  error: RESTART_ERROR,
+                }),
               ),
               startWith<ChoiceState>({
                 status: 'loading',
-                progress,
-                error: null,
+                ...(progress ? { progress } : {}),
               }),
             );
           }
 
-          if (bookState.status !== 'success' || !bookState.book) {
-            return of({ status: 'loading', progress, error: null });
+          if (bookState.status !== 'success') {
+            return of({
+              status: 'loading',
+              ...(progress ? { progress } : {}),
+            });
           }
 
           const section = progress?.section ?? bookState.book.begin;
@@ -137,12 +149,19 @@ export class PlayComponent {
                 throw new Error('Invalid health returned for the selected choice');
               }
               progress = response;
-              return { status: 'success', progress, error: null };
+              return { status: 'success', progress };
             }),
             catchError((): Observable<ChoiceState> =>
-              of({ status: 'error', progress, error: SECTION_ERROR }),
+              of({
+                status: 'error',
+                ...(progress ? { progress } : {}),
+                error: SECTION_ERROR,
+              }),
             ),
-            startWith<ChoiceState>({ status: 'loading', progress, error: null }),
+            startWith<ChoiceState>({
+              status: 'loading',
+              ...(progress ? { progress } : {}),
+            }),
           );
         }),
         startWith(this.InitialChoice),
@@ -166,7 +185,7 @@ export class PlayComponent {
           ) {
             throw new Error('Invalid health returned for the adventure');
           }
-          return { status: 'success', error: null, data };
+          return { status: 'success', data };
         }),
         catchError((): Observable<HealthState> => of({ status: 'error', error: HEALTH_ERROR })),
         startWith<HealthState>(this.InitialHealth),

@@ -28,11 +28,16 @@ export class PlaySectionComponent {
   // Selectors
   protected readonly section: Signal<BookSection | null> = computed(() => {
     const choice = this.choice();
-    if (choice.progress?.section) {
+    if ('progress' in choice && choice.progress?.section) {
       return choice.progress.section;
     }
     const book = this.book();
-    return book.status === 'success' ? (book.book?.begin ?? null) : null;
+    return book.status === 'success' ? book.book.begin : null;
+  });
+
+  protected readonly progress = computed(() => {
+    const choice = this.choice();
+    return 'progress' in choice ? choice.progress : undefined;
   });
 
   protected readonly loading: Signal<boolean> = computed(
@@ -56,7 +61,7 @@ export class PlaySectionComponent {
   });
 
   protected readonly gameOver: Signal<boolean> = computed(() => {
-    const progress = this.choice().progress;
+    const progress = this.progress();
     if (progress) {
       return progress.health <= 0;
     }

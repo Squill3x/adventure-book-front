@@ -1,4 +1,5 @@
-@if (health().status === 'success' && healthBar(); as health) {
+@let _health = health();
+@if (_health.status === 'success' && healthBar(); as health) {
   <div class="mb-1 flex justify-between gap-2 text-xs font-semibold">
     <span>Health</span>
     <span class="text-right">
@@ -20,9 +21,9 @@
       [style.width.%]="health.percent"
     ></div>
   </div>
-} @else if (health().status === 'error') {
+} @else if (_health.status === 'error') {
   <div class="text-right text-xs" role="alert">
-    <span>{{ health().error ?? 'Could not load health.' }}</span>
+    <span>{{ _health.error }}</span>
   </div>
 } @else {
   <advbk-play-health-loading />

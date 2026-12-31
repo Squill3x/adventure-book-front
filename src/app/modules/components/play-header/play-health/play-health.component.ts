@@ -32,7 +32,9 @@ export class PlayHealthComponent {
       return null;
     }
 
-    const current = this.choice().progress?.health ?? health.data.health;
+    const choice = this.choice();
+    const progress = 'progress' in choice ? choice.progress : undefined;
+    const current = progress?.health ?? health.data.health;
     const max = health.data.maxHealth;
     return {
       current,
