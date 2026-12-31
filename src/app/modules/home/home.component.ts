@@ -31,12 +31,19 @@ import {
   TagsState,
   isSameQuery,
 } from '../components/book-filters/book-filters.component';
-import { FeatureState } from '../../model/state.model';
+import { Fields, State } from '../../model/state.model';
 
-export interface RestartState extends FeatureState {
-  bookId: string;
-  navigationError: boolean;
-}
+export type RestartState = State<
+  Fields<{
+    success: { readonly bookId: string; readonly navigationError: false };
+    loading: { readonly bookId: string; readonly navigationError: false };
+    error: {
+      readonly bookId: string;
+      readonly navigationError: boolean;
+      readonly error: string;
+    };
+  }>
+>;
 
 const TAGS_ERROR = 'Could not load tags.';
 const BOOKS_ERROR = 'Could not load the adventures. Please try again.';
@@ -55,15 +62,11 @@ export class HomeComponent {
   private readonly _router = inject(Router);
 
   private readonly InitialBooks: BooksState = {
-    books: [],
     status: 'loading',
-    error: null,
   };
 
   private readonly InitialTags: TagsState = {
-    tags: [],
     status: 'loading',
-    error: null,
   };
 
   // Inputs
@@ -78,8 +81,8 @@ export class HomeComponent {
   );
 
   private readonly _tags$: Observable<TagsState> = this._books.getTags().pipe(
-    map((tags): TagsState => ({ tags, status: 'success', error: null })),
-    catchError((): Observable<TagsState> => of({ tags: [], status: 'error', error: TAGS_ERROR })),
+    map((tags): TagsState => ({ tags, status: 'success' })),
+    catchError((): Observable<TagsState> => of({ status: 'error', error: TAGS_ERROR })),
     startWith(this.InitialTags),
   );
 
@@ -88,12 +91,20 @@ export class HomeComponent {
       this._books.chooseOption(book.id, 'restart', -1).pipe(
         switchMap((): Observable<RestartState> =>
           defer(() => from(this._router.navigate(['/play', book.id]))).pipe(
-            map((navigated: boolean): RestartState => ({
-              status: navigated ? 'success' : 'error',
-              error: navigated ? null : NAVIGATION_ERROR,
-              bookId: book.id,
-              navigationError: !navigated,
-            })),
+            map((navigated: boolean): RestartState =>
+              navigated
+                ? {
+                    status: 'success',
+                    bookId: book.id,
+                    navigationError: false,
+                  }
+                : {
+                    status: 'error',
+                    error: NAVIGATION_ERROR,
+                    bookId: book.id,
+                    navigationError: true,
+                  },
+            ),
             catchError((): Observable<RestartState> =>
               of({
                 status: 'error',
@@ -109,7 +120,6 @@ export class HomeComponent {
         ),
         startWith<RestartState>({
           status: 'loading',
-          error: null,
           bookId: book.id,
           navigationError: false,
         }),
@@ -124,7 +134,7 @@ export class HomeComponent {
     this._restart$.pipe(
       filter(
         (restart: RestartState | null): restart is RestartState =>
-          restart !== null && restart.navigationError,
+          restart !== null && restart.status === 'error' && restart.navigationError,
       ),
       withLatestFrom(this._query$),
       map(([, query]): BookQuery => query),
@@ -135,11 +145,9 @@ export class HomeComponent {
         map((books: BookSummary[]): BooksState => ({
           books,
           status: 'success',
-          error: null,
         })),
         catchError((): Observable<BooksState> =>
           of({
-            books: [],
             status: 'error',
             error: BOOKS_ERROR,
           }),

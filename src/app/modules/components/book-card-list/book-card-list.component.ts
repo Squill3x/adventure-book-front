@@ -15,7 +15,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
 import { BookSummary } from '../../../model/book.model';
 import { DIFFICULTY_OPTIONS, DifficultyOption } from '../book-filters/book-filters.component';
-import { FeatureState } from '../../../model/state.model';
+import { Fields, State } from '../../../model/state.model';
 import { RestartState } from '../../home/home.component';
 
 interface BookCard {
@@ -23,9 +23,13 @@ interface BookCard {
   difficulty: DifficultyOption;
 }
 
-export interface BooksState extends FeatureState {
-  books: BookSummary[];
-}
+export type BooksState = State<
+  Fields<{
+    success: { readonly books: BookSummary[] };
+    loading: object;
+    error: { readonly error: string };
+  }>
+>;
 
 @Component({
   selector: 'advbk-book-card-list',
@@ -46,12 +50,16 @@ export class BookCardListComponent {
   // State
 
   // Selectors
-  protected readonly cards: Signal<BookCard[]> = computed(() =>
-    this.books().books.map((book: BookSummary): BookCard => ({
+  protected readonly cards: Signal<BookCard[]> = computed(() => {
+    const state = this.books();
+    if (state.status !== 'success') {
+      return [];
+    }
+    return state.books.map((book: BookSummary): BookCard => ({
       book,
       difficulty: DIFFICULTY_OPTIONS.find((option) => option.value === book.difficulty)!,
-    })),
-  );
+    }));
+  });
 
   // Outputs
   public readonly restartChange = output<BookSummary>();

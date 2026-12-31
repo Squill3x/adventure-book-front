@@ -13,13 +13,17 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { ToggleButtonModule } from 'primeng/togglebutton';
 import { distinctUntilChanged, map, merge, scan, startWith, Subject } from 'rxjs';
 import { Difficulty } from '../../../model/book.model';
-import { FeatureState } from '../../../model/state.model';
+import { Fields, State } from '../../../model/state.model';
 import { BookQuery } from '../../../services/book.service';
 import { BookSearchComponent } from './book-search/book-search.component';
 
-export interface TagsState extends FeatureState {
-  tags: string[];
-}
+export type TagsState = State<
+  Fields<{
+    success: { readonly tags: string[] };
+    loading: object;
+    error: { readonly error: string };
+  }>
+>;
 
 export interface BooksFilters {
   query: string;

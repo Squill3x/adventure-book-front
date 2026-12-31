@@ -1,19 +1,20 @@
 @let _restart = restart();
-@if (_restart?.navigationError) {
+@if (_restart?.status === 'error' && _restart.navigationError) {
   <p-message class="mb-4 w-full" severity="error" role="alert">
-    {{ _restart?.error }}
+    {{ _restart.error }}
   </p-message>
 }
 
+@let _books = books();
 <div
   class="grid min-h-80 w-full auto-rows-[minmax(20rem,auto)] grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] content-start gap-6"
 >
-  @if (books().status === 'loading') {
+  @if (_books.status === 'loading') {
     @for (s of [].constructor(3); track $index) {
       <p-skeleton height="20rem" borderRadius="1.25rem" />
     }
-  } @else if (books().error; as message) {
-    <p-message class="col-span-full" severity="error" role="alert">{{ message }}</p-message>
+  } @else if (_books.status === 'error') {
+    <p-message class="col-span-full" severity="error" role="alert">{{ _books.error }}</p-message>
   } @else {
     @for (card of cards(); track card.book.id) {
       <p-card class="block">
