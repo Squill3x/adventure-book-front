@@ -41,7 +41,7 @@ export type BooksState = State<
 export class BookCardListComponent {
   // Inputs
   public readonly books: InputSignal<BooksState> = input.required<BooksState>();
-  public readonly restart: InputSignal<RestartState | null> = input<RestartState | null>(null);
+  public readonly restart: InputSignal<RestartState> = input.required<RestartState>();
 
   // Actions
 

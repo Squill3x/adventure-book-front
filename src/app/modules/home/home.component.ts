@@ -42,6 +42,7 @@ export type RestartState = State<
       readonly navigationError: boolean;
       readonly error: string;
     };
+    idle: object;
   }>
 >;
 
@@ -69,6 +70,10 @@ export class HomeComponent {
     status: 'loading',
   };
 
+  private readonly InitialRestart: RestartState = {
+    status: 'idle',
+  };
+
   // Inputs
   // Actions
   protected readonly restart$ = new Subject<BookSummary>();
@@ -86,7 +91,7 @@ export class HomeComponent {
     startWith(this.InitialTags),
   );
 
-  private readonly _restart$: Observable<RestartState | null> = this.restart$.pipe(
+  private readonly _restart$: Observable<RestartState> = this.restart$.pipe(
     exhaustMap((book: BookSummary): Observable<RestartState> =>
       this._books.chooseOption(book.id, 'restart', -1).pipe(
         switchMap((): Observable<RestartState> =>
@@ -125,7 +130,7 @@ export class HomeComponent {
         }),
       ),
     ),
-    startWith<RestartState | null>(null),
+    startWith(this.InitialRestart),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
@@ -133,8 +138,7 @@ export class HomeComponent {
     this._query$.pipe(distinctUntilChanged(isSameQuery)),
     this._restart$.pipe(
       filter(
-        (restart: RestartState | null): restart is RestartState =>
-          restart !== null && restart.status === 'error' && restart.navigationError,
+        (restart: RestartState): boolean => restart.status === 'error' && restart.navigationError,
       ),
       withLatestFrom(this._query$),
       map(([, query]): BookQuery => query),
@@ -165,8 +169,8 @@ export class HomeComponent {
   protected readonly books: Signal<BooksState> = toSignal(this._books$, {
     initialValue: this.InitialBooks,
   });
-  protected readonly restart: Signal<RestartState | null> = toSignal(this._restart$, {
-    initialValue: null,
+  protected readonly restart: Signal<RestartState> = toSignal(this._restart$, {
+    initialValue: this.InitialRestart,
   });
 
   // Outputs
