@@ -6,10 +6,18 @@ import { TagModule } from 'primeng/tag';
 import { BookSection } from '../../../model/book.model';
 import type { BookState, ChoiceState, HealthState } from '../../play/play.component';
 import { PlaySectionLoadingComponent } from './play-section-loading/play-section-loading.component';
+import { PlayOptionListComponent } from '../play-option-list/play-option-list.component';
 
 @Component({
   selector: 'advbk-play-section',
-  imports: [RouterLink, ButtonDirective, MessageModule, TagModule, PlaySectionLoadingComponent],
+  imports: [
+    RouterLink,
+    ButtonDirective,
+    MessageModule,
+    TagModule,
+    PlayOptionListComponent,
+    PlaySectionLoadingComponent,
+  ],
   templateUrl: './play-section.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -43,7 +51,7 @@ export class PlaySectionComponent {
   protected readonly loading: Signal<boolean> = computed(
     () =>
       this.book().status === 'loading' ||
-      this.choice().status === 'loading' ||
+      // this.choice().status === 'loading' ||
       this.health().status === 'loading',
   );
 
@@ -52,10 +60,10 @@ export class PlaySectionComponent {
     if (book.status === 'error') {
       return book.error;
     }
-    const choice = this.choice();
-    if (choice.status === 'error') {
-      return choice.error;
-    }
+    // const choice = this.choice();
+    // if (choice.status === 'error') {
+    //   return choice.error;
+    // }
     const health = this.health();
     return health.status === 'error' ? health.error : null;
   });
