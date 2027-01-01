@@ -16,6 +16,8 @@ import {
   startWith,
   Subject,
   switchMap,
+  take,
+  timeout,
   withLatestFrom,
 } from 'rxjs';
 
@@ -32,6 +34,7 @@ import {
   isSameQuery,
 } from '../components/book-filters/book-filters.component';
 import { Fields, State } from '../../model/state.model';
+import { environment } from '../../../environments/environment';
 
 export type RestartState = State<
   Fields<{
@@ -94,8 +97,12 @@ export class HomeComponent {
   private readonly _restart$: Observable<RestartState> = this.restart$.pipe(
     exhaustMap((book: BookSummary): Observable<RestartState> =>
       this._books.chooseOption(book.id, 'restart', -1).pipe(
+        timeout(environment.timeout),
+        take(1),
         switchMap((): Observable<RestartState> =>
           defer(() => from(this._router.navigate(['/play', book.id]))).pipe(
+            timeout(environment.timeout),
+            take(1),
             map((navigated: boolean): RestartState =>
               navigated
                 ? {
